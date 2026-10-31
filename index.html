@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Back Roads: an open-world driving game with traffic, police pursuits 226 cars and street racing.">
 </head><body>
 <script>
@@ -398,15 +398,37 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 @keyframes hit{0%{opacity:1}100%{opacity:0}}
 .subset{display:grid;gap:12px;border-left:2px solid var(--line);padding-left:12px}
 /* ---------- touch pedals (phones/tablets) ---------- */
-.touch{display:none;position:absolute;bottom:calc(214px + env(safe-area-inset-bottom,0px));pointer-events:auto;gap:10px}
-.touch button{width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:rgba(18,20,23,.6);font:700 18px var(--mono);touch-action:none;user-select:none;-webkit-user-select:none}
-.touch button.on{background:rgba(255,162,25,.35);border-color:var(--amber)}
-.touch.l{left:16px}.touch.r{right:16px}
-@media (pointer:coarse){.touch{display:flex}#help{display:none}}
+#touchUI,#rotateHint{display:none}
+html.mobile,html.mobile body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.mobile canvas{touch-action:none}
+html.mobile #help{display:none}
+html.mobile.driving #touchUI{display:block;position:absolute;inset:0;pointer-events:none}
+#touchUI button{pointer-events:auto;touch-action:none;border:1px solid rgba(236,232,223,.28);background:rgba(18,20,23,.5);color:var(--paper);font:700 13px var(--mono);border-radius:12px;-webkit-tap-highlight-color:transparent}
+#touchUI button.on{background:rgba(255,162,25,.4);border-color:var(--amber)}
+.tsteer{position:absolute;left:0;bottom:0;width:42%;height:58%;pointer-events:auto;touch-action:none}
+.tsTrack{position:absolute;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(40px + env(safe-area-inset-bottom,0px));width:220px;height:10px;border-radius:5px;background:rgba(236,232,223,.18)}
+.tsKnob{position:absolute;left:calc(24px + 110px - 34px + env(safe-area-inset-left,0px));bottom:calc(11px + env(safe-area-inset-bottom,0px));width:68px;height:68px;border-radius:50%;background:rgba(18,20,23,.55);border:2px solid rgba(236,232,223,.45);transition:transform .08s}
+.tsteer.on .tsKnob{border-color:var(--amber);transition:none}
+.tsHint{position:absolute;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));font:600 10px var(--mono);letter-spacing:.12em;color:rgba(236,232,223,.4)}
+.tped{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:flex-end}
+.tped .tpb{width:88px;height:88px}.tped .tpg{width:92px;height:140px}
+.tbar{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(166px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
+.tbar button{width:52px;height:44px}
+html.mobile #mini{width:104px;height:104px;left:calc(12px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
+html.mobile .cluster{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;right:calc(12px + env(safe-area-inset-right,0px));transform:scale(.72);transform-origin:top right}
+html.mobile .where{left:calc(128px + env(safe-area-inset-left,0px));font-size:15px}
+html.mobile #pstars{right:auto;left:calc(12px + env(safe-area-inset-left,0px));top:calc(124px + env(safe-area-inset-top,0px));font-size:20px}
+html.mobile #pmoney{right:auto;left:calc(12px + env(safe-area-inset-left,0px));top:calc(150px + env(safe-area-inset-top,0px));font-size:15px}
+html.mobile .topbtns{right:auto;left:50%;transform:translateX(-50%)}
+html.mobile .topbtns button{padding:10px 16px}
+@media (max-height:520px){
+  h1{font-size:46px}.rail{gap:12px;max-height:calc(100% - 24px);overflow-y:auto}.sub{font-size:14px}.mbtn{font-size:21px;padding:6px 14px}.mapnote{display:none}
+  .panel{gap:10px}.panel .big{font-size:28px}#carList{height:min(42vh,200px)}
+}
+@media (orientation:portrait){html.mobile.driving #rotateHint{display:flex;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;background:rgba(14,16,18,.92);color:var(--paper);font:600 20px var(--mono);text-align:center;padding:24px}}
 @media (max-width:620px){
   #mini{width:120px;height:120px}
   .cluster{min-width:170px;padding:10px 12px}#spd{font-size:42px}
-  .touch{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   #menu,#select{background:rgba(14,16,18,.55)}
   .panel{top:auto;bottom:16px;transform:none;max-height:70%}
 }
@@ -528,8 +550,12 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
     <div class="t60" id="t60row" hidden><span class="t60l">0-60</span><span id="t60s">READY</span><span id="t60t">0.00<small> s</small></span></div>
     <div class="boost" id="boostRow" hidden><span class="bl">BOOST</span><div class="bbar"><i id="bVac"></i><i id="bPos"></i><b></b></div><span id="bTxt">0.0 psi</span></div>
   </div>
-  <div class="touch l"><button data-touch="left" type="button" aria-label="Steer left">◀</button><button data-touch="right" type="button" aria-label="Steer right">▶</button></div>
-  <div class="touch r"><button data-touch="brake" type="button" aria-label="Brake or reverse">S</button><button data-touch="throttle" type="button" aria-label="Accelerate">W</button></div>
+  <div id="touchUI" aria-hidden="true">
+    <div class="tsteer" id="tSteer"><div class="tsTrack"></div><div class="tsKnob" id="tsKnob"></div><span class="tsHint">STEER</span></div>
+    <div class="tped"><button data-touch="brake" type="button" class="tpb" aria-label="Brake or reverse">BRAKE</button><button data-touch="throttle" type="button" class="tpg" aria-label="Accelerate">GAS</button></div>
+    <div class="tbar"><button data-touch="handbrake" type="button" aria-label="Handbrake">HB</button><button data-tact="gearDown" type="button" aria-label="Gear down">−</button><button data-tact="gearUp" type="button" aria-label="Gear up">+</button><button data-tact="camera" type="button" aria-label="Camera">CAM</button><button data-touch="lookBack" type="button" aria-label="Look behind">BACK</button></div>
+  </div>
+  <div id="rotateHint">Turn your phone sideways to drive</div>
 </section>
 
 <section id="fullmap" hidden>
@@ -8168,6 +8194,11 @@ function qmCluster(l,c){const col='#e8a20c';
 (function(){
 'use strict';
 TH=window.THREE;
+/* phones and tablets: a touch screen as the main pointer, or a mobile browser. Used for the touch controls and lighter graphics */
+const IS_MOBILE=(()=>{try{const ua=navigator.userAgent||'',coarse=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches;
+  return /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)||(coarse&&navigator.maxTouchPoints>0);}catch(e){return false;}})();
+try{if(IS_MOBILE)document.documentElement.classList.add('mobile');}catch(e){}
+const TOUCH={on:false,steer:0};   // the on-screen steering slider (phones/tablets)
 
 /* ---------------------------------------------------------------------------
    Small helpers
@@ -8177,7 +8208,7 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 function rng(seed){let s=seed>>>0;return()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 const R=rng(20261007);
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
-  const t=new TH.CanvasTexture(c);if(rep!==false){t.wrapS=t.wrapT=TH.RepeatWrapping;}t.anisotropy=8;t.encoding=TH.sRGBEncoding;return t;}
+  const t=new TH.CanvasTexture(c);if(rep!==false){t.wrapS=t.wrapT=TH.RepeatWrapping;}t.anisotropy=IS_MOBILE?2:8;t.encoding=TH.sRGBEncoding;return t;}
 function speckle(x,w,h,n,base,spread,alpha,size){for(let i=0;i<n;i++){const g=Math.random();
   x.fillStyle='rgba('+(base[0]+g*spread|0)+','+(base[1]+g*spread|0)+','+(base[2]+g*spread|0)+','+(alpha*(0.4+Math.random()*0.6)).toFixed(3)+')';
   const s=size*(0.6+Math.random()*0.8);x.fillRect(Math.random()*w,Math.random()*h,s,s);}}
@@ -8399,11 +8430,11 @@ function rectFree(x0,z0,x1,z1){const C=48;for(let i=Math.floor(x0/C);i<=Math.flo
 let renderer,camera,world,sun,hemi,skyDome;const HILLS=new THREE.Group();
 const stage=document.getElementById('stage');
 function initRenderer(){
-  renderer=new TH.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer=new TH.WebGLRenderer({antialias:!IS_MOBILE,alpha:false,powerPreference:'high-performance'});
   rend=renderer;
-  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.setPixelRatio(Math.min(IS_MOBILE?1.25:2,window.devicePixelRatio||1));
   /* the drag sim's adaptive resolution: drop pixel ratio when frames run long, climb back when there is headroom */
-  {const AQ={cap:Math.min(2,window.devicePixelRatio||1),floor:Math.min(1,window.devicePixelRatio||1)*0.75,acc:0,n:0,last:0,good:0};
+  {const AQ={cap:Math.min(IS_MOBILE?1.5:2,window.devicePixelRatio||1),floor:IS_MOBILE?0.5:Math.min(1,window.devicePixelRatio||1)*0.75,acc:0,n:0,last:0,good:0};
    const r0=renderer.render.bind(renderer);
    renderer.render=function(sc,cm){const now=performance.now();
      if(AQ.last){const dt=now-AQ.last;if(dt<250){AQ.acc+=dt;AQ.n++;}}AQ.last=now;
@@ -9889,6 +9920,7 @@ function playerPedals(h){
   const lock=0.58/(1+Math.pow(v/9,1.8));
   let want=(ctl.left?1:0)-(ctl.right?1:0),rate=want?2.4:3.6;
   if(!want&&PAD.on&&PAD.steer&&MODE==='drive'&&!document.hidden){const a=-PAD.steer;want=Math.sign(a)*Math.pow(Math.abs(a),1.35);rate=4.5;}
+  if(!want&&TOUCH.on&&MODE==='drive'&&!document.hidden){const a=-TOUCH.steer;want=Math.sign(a)*Math.pow(Math.abs(a),1.25);rate=4.2;}
   car.steer+=clamp(want*lock-car.steer,-rate*h,rate*h);
 }
 function stepDynamics(h){
@@ -14131,6 +14163,9 @@ const PLAY_DEFAULT={tod:'day',density:50};
 const CFG={kb:Object.assign({},KB_DEFAULT),pad:Object.assign({},PAD_DEFAULT),gfx:Object.assign({},GFX_DEFAULT),play:Object.assign({},PLAY_DEFAULT),police:Object.assign({},POLICE_DEFAULT)};
 try{const s=JSON.parse(localStorage.getItem('backroads.settings')||'null');if(s){Object.assign(CFG.kb,s.kb||{});Object.assign(CFG.pad,s.pad||{});Object.assign(CFG.gfx,s.gfx||{});Object.assign(CFG.play,s.play||{});Object.assign(CFG.police,s.police||{});}}catch(e){}
 delete CFG.kb.recover;delete CFG.pad.recover;CFG.gfx.refl=false;   // car reflections are switched off for now
+// phones and tablets start on a lighter preset (once; anything changed in Settings afterwards sticks)
+if(IS_MOBILE&&!CFG.gfx.mobTuned){Object.assign(CFG.gfx,{shadows:'off',scale:'auto',distance:'short',look:'classic',mblur:0,speedfx:0.6,trDetail:45,trDraw:300,echo:false,cluster:false,mobTuned:true});
+  CFG.play.density=Math.min(CFG.play.density==null?50:CFG.play.density,25);try{setTimeout(saveCfg,0);}catch(e){}}
    // 'Back on the road' was removed; drop it from older saved settings
 function saveCfg(){try{const out=(typeof NET!=='undefined'&&NET.saved)?Object.assign({},CFG,{play:NET.saved.play,police:NET.saved.police}):CFG;localStorage.setItem('backroads.settings',JSON.stringify(out));}catch(e){}}
 function keyName(code){if(!code)return '—';return code.replace(/^Key/,'').replace(/^Digit/,'').replace('Arrow','Arrow ').replace('Space','Space').replace('Escape','Esc').replace('ShiftLeft','Left Shift').replace('ShiftRight','Right Shift').replace('ControlLeft','Left Ctrl');}
@@ -14270,8 +14305,27 @@ function navMove(dir){const L=navList();if(!L.length)return;let i=L.indexOf(docu
   i=i<0?0:(i+dir+L.length)%L.length;L[i].focus({preventScroll:true});L[i].scrollIntoView({block:'nearest'});}
 function bindTouch(){
   document.querySelectorAll('[data-touch]').forEach(b=>{const k=()=>CFG.kb[b.dataset.touch];
-    const on=e=>{e.preventDefault();KEYS[k()]=true;b.classList.add('on');},off=e=>{e.preventDefault();KEYS[k()]=false;b.classList.remove('on');};
-    b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);});
+    const on=e=>{e.preventDefault();KEYS[k()]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId);}catch(_){}},off=e=>{e.preventDefault();KEYS[k()]=false;b.classList.remove('on');};
+    b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault());});
+  // tap buttons: gears, camera, map, pause
+  document.querySelectorAll('[data-tact]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');const a=b.dataset.tact;
+      if(a==='pause'){if(MODE==='drive'||MODE==='pause')togglePause();}else if(MODE==='drive')doAction(a);});
+    const off=()=>b.classList.remove('on');b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);});
+  // steering: put a thumb anywhere in the lower-left and slide it; the slider centres where you first touch
+  const zone=$('tSteer'),knob=$('tsKnob');if(zone&&knob){let id=null,x0=0;const R=80;
+    const upd=x=>{TOUCH.steer=clamp((x-x0)/R,-1,1);knob.style.transform='translateX('+(TOUCH.steer*110).toFixed(0)+'px)';};
+    zone.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;x0=e.clientX;TOUCH.on=true;zone.classList.add('on');try{zone.setPointerCapture(id);}catch(_){}upd(e.clientX);});
+    zone.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;e.preventDefault();upd(e.clientX);});
+    const end=e=>{if(e.pointerId!==id)return;id=null;TOUCH.on=false;TOUCH.steer=0;zone.classList.remove('on');knob.style.transform='';};
+    zone.addEventListener('pointerup',end);zone.addEventListener('pointercancel',end);zone.addEventListener('lostpointercapture',end);}
+  if(!IS_MOBILE)return;
+  // full screen and landscape on the first tap (Android; iPhones ignore it), no pinch-zoom or double-tap zoom, and the
+  // controls only while driving
+  const fs=()=>{const d=document.documentElement;try{if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{});}catch(_){}};
+  document.addEventListener('pointerup',fs,{once:true});
+  ['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+  let last='';setInterval(()=>{const d=MODE==='drive'?'1':'';if(d!==last){last=d;document.documentElement.classList.toggle('driving',!!d);if(!d){TOUCH.on=false;TOUCH.steer=0;}}},200);
 }
 
 /* ---------------------------------------------------------------------------
@@ -15033,6 +15087,7 @@ function renderSettings(){
     h+=seg('trDraw','Traffic draw distance',[[300,'Short'],[500,'Normal'],[700,'Far'],[1000,'Max']],+g.trDraw);
     h+='<p class="snote">Traffic within the detail distance is drawn with the full model; past it a lighter stand-in is used. Traffic past the draw distance is not drawn. Shorter distances run faster.</p>';
     h+='<p class="snote">Auto resolution lowers the pixel count when frames run slow and raises it again when there is headroom.</p>';
+    if(IS_MOBILE)h+='<p class="snote">This looks like a phone or tablet, so the game started on a lighter preset: no shadows, short view distance, lighter traffic, echoes and motion blur off, no antialiasing. Raise anything your device handles.</p>';
   }else if((settingsTab==='gameplay'||settingsTab==='police')&&NET.on){
     h+='<p class="snote" style="color:var(--paper)">You are on an online server, which uses fixed settings. They go back to yours when you leave.</p>';
     if(settingsTab==='gameplay'){h+='<div class="srow"><span class="slab">Time of day</span><div class="segs"><button type="button" class="seg on" disabled>20 min day / 20 min night</button></div></div>';
