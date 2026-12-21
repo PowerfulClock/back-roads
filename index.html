@@ -12662,6 +12662,20 @@ function tcsUpdate(d){const S=tcsState(),C=tcsCfg(),h=d.h;
   // --- slip in the driving direction; below lowSpeed it becomes slip *speed* over a fixed reference ---
   const dir=d.dir||1,vAbs=Math.abs(S.vEst),dv=(S.wF-S.vEst)*dir,lam=dv/Math.max(vAbs,C.lowSpeed);S.lam=lam;
   const M=tcsModeOf(C),SPK=0.14;   // the tyre model's peak slip
+  /* (drag strip game) pulling away from a stop the engine computer runs its launch loop instead: it sees the slip ~40 ms
+     late, lets the tyre run well past peak slip before it acts (a little spin is quicker than a bog), cuts in
+     proportion to the flare plus an integral that builds while the spin lasts, never more than three quarters, and
+     gives torque back over a third of a second. So the revs flare and sag with the tyres instead of being pinned. */
+  {const SH=S.srH||(S.srH=new Float32Array(64));SH[(S.srI=(S.srI||0)+1)&63]=car.srT||0;
+   if(vAbs<0.5&&dir>0&&!d.shifting)S.lch=true;
+   if(S.lch&&(vAbs>15||car.thr<0.2||dir<0)){S.lch=false;S.cut=S.cmd;S.on=S.cmd>0.02;}
+   if(S.lch){const MD=car.MD||{},fwdK=car.spec.drive==='fwd'?1:0,gov=car.lcGo!=null&&vAbs<13;
+     const tcSl=MD.tcSlip||1.4,tol=gov?Math.max(1.4,1.05+0.30*(tcSl-1.4)/0.4)*(1+fwdK):tcSl*(1+0.8*fwdK),ramp=gov?0.11+0.10*fwdK:(MD.tcRamp||0.15)*(1+1.2*fwdK);
+     const se=SH[(S.srI-Math.round(0.04/h))&63],err=Math.min(4,(se-SPK*tol)/SPK);
+     S.ecuI=err>0?Math.min(0.45,(S.ecuI||0)+err*h*0.06/ramp):Math.max(0,(S.ecuI||0)-h*3);
+     const eCmd=Math.max(0.25,Math.min(1,1-0.07*Math.max(0,err)-S.ecuI));let ecu=1-S.cmd;
+     ecu=eCmd<ecu?Math.max(eCmd,ecu-h*5):Math.min(eCmd,ecu+h*2.5);
+     S.cmd=1-ecu;S.thr=S.cmd;S.fast=0;S.brake=0;S.on=false;S.cut=0;car.tcCut=S.cmd;return;}}
   const grip=clamp(d.muX/Math.max(0.3,car.mu||1),0.2,1);              // this surface's grip relative to dry asphalt
   const tgt=SPK*C.target*M.t*(1-0.12*clamp((vAbs-20)/30,0,1));S.tgt=tgt;
   // low-grip surfaces: a tighter engage band (spin builds on far less torque) and a deeper first cut
@@ -12705,6 +12719,7 @@ function flareTop(c){if(window.OLDFLARE)return car.stallRpm;return Math.min(car.
    loaded : a torque-converter automatic on launch control: the ECU sets the revs with the converter pushing on the brakes.
    bb     : brake boosting. No computer at all: the driver's own feet, throttle against the brake, and the converter. */
 function lcStyle(c){
+  if((IND[c.ind]||{}).electric)return 'ev';
   if(car.launchMode==='bb')return 'bb';
   if(/demon/i.test(c.name||''))return 'tbrake';
   if(c.bike)return 'hard';
@@ -12739,7 +12754,7 @@ function playerPedals(h){
     wantThr=Math.max(kbF?1:0,padT);wantBrk=padB;
     /* launch control: at a standstill, brake and throttle together hold the engine at the launch rpm (brake boost:
        at the converter stall); let go of the brake with the throttle still down to launch */
-    const lcOn=car.launchMode&&car.launchMode!=='off'&&!(IND[c0().ind]||{}).electric;
+    const evL=!!(IND[c0().ind]||{}).electric,lcOn=car.launchMode&&car.launchMode!=='off'&&(!evL||car.launchMode==='lc');
     const brkIn=kbB||padB>0.5,thrIn=kbF||padT>0.5;
     // armed only on purpose: both pedals held together at a standstill for a moment (a quick overlap while pulling
     // away from a stop is just a normal start)
@@ -12753,6 +12768,8 @@ function playerPedals(h){
         wantBrk=PAD.on&&padB>0?padB:0.9;
         if(PAD.on&&padT>0)wantThr=padT;else{car.bbKb=Math.min(1,(car.bbKb==null?car.thr:car.bbKb)+h*0.55);wantThr=car.bbKb;}
         if(car.lcHold>0.35){car.lcStage=true;car.lcGo=null;}}
+      else if(evL){wantBrk=1;   // EV launch mode: the motors pre-load against the brakes, the slack taken out of the driveline
+        if(car.lcHold>0.35){car.lcStage=true;car.lcGo=null;wantThr=0.22;}else wantThr=0;}
       else{wantBrk=1;
       if(car.lcHold>0.35){car.lcStage=true;car.lcGo=null;wantThr=Math.max(1,padT);}else wantThr=0;}}
     else if(bbM&&car.lcStage&&brkIn&&!thrIn&&Math.abs(speed)<0.8){wantBrk=PAD.on&&padB>0?padB:0.9;wantThr=PAD.on?padT:0;car.bbKb=car.thr;}   // feathering: foot off the gas a moment, still on the brake
@@ -12767,7 +12784,8 @@ function playerPedals(h){
   // a keyboard key snaps; a trigger is already analog, so it only gets the throttle body's own lag
   const evIn=!!(IND[c0().ind]||{}).electric;   // an EV's motor controller answers the pedal almost at once: no throttle-body lag
   const tauUp=evIn?(PAD.on&&padT>0?0.02:0.035):(PAD.on&&padT>0?0.06:0.18);
-  car.thr+=(wantThr-car.thr)*Math.min(1,h/(wantThr>car.thr?tauUp:0.07));
+  if(evIn&&car.lcGo!=null&&(car.t||0)-car.lcGo<0.2&&wantThr>car.thr)car.thr=Math.min(wantThr,car.thr+h/0.035);   // launch mode: the inverter slews to full current in a few hundredths
+  else car.thr+=(wantThr-car.thr)*Math.min(1,h/(wantThr>car.thr?tauUp:0.07));
   // the foot comes off the brake at once (a key snaps; a trigger is already analog and only gets a little smoothing)
   if(wantBrk<car.brk&&!(PAD.on&&padB>0))car.brk=wantBrk;else car.brk+=(wantBrk-car.brk)*Math.min(1,h/(wantBrk<car.brk?0.03:0.08));
   if(car.lcSnap){car.brk=0;car.lcSnap=false;}   // a launch: the foot comes straight off the brake
@@ -12829,7 +12847,7 @@ function stepDynamics(h){
         else if(st==='hard'||st==='soft'||st==='tbrake'){const L=car.lcLim||(car.lcLim={cut:false,n:0,lo:0}),fr=car.flareRpm||car.idle;
           if(!L.cut&&fr>=lr){L.cut=true;L.n++;L.lo=lr-lr*(st==='soft'?0.035:0.075)*(0.75+0.5*Math.random());}else if(L.cut&&fr<=L.lo)L.cut=false;
           car.lcCut=L.cut?2:0;flare=L.cut?car.idle:lr+400;}
-        else if(st!=='bb')flare=lr+Math.sin((car.t||0)*13)*20;}
+        else if(st!=='bb'&&st!=='ev')flare=lr+Math.sin((car.t||0)*13)*20;}
       else if(car.lcGo!=null){
         // the clutch bites: the engine is dragged down from the launch rpm toward wheel speed, and the energy in the
         // spinning flywheel goes into the tyres on top of the engine's own torque (see lcDump below). Launch too high
@@ -12929,11 +12947,26 @@ function stepDynamics(h){
     if(c.vmax&&Te>0){const mph=Math.abs(car.u)*2.237;Te*=clamp((c.vmax-mph)/2.5,0,1);}
     if(car.thr<0.3)Te-=(1-car.thr/0.3)*c.tq*(0.05+0.09*K.weR/red);     // pumping and friction off the throttle
     let Tl=0,Tg=0;
+    /* (drag strip game) launch control after the brake comes off: the gearbox computer starts from the rpm you set and
+       only lets the clutch (or converter) take as much torque as the tyres should hold - a little over, on purpose -
+       opening that ceiling as the car gathers speed. Traction control and launch control arrived in the mid-90s. */
+    if(car.lcGo!=null&&K.lg!==car.lcGo){K.lg=car.lcGo;K.gov=car.launchMode==='lc'&&(parseInt(c.name,10)||2020)>=1996;}
+    const tl=K.lg!=null?(car.t||0)-K.lg:9,gov=!!K.gov&&tl<4,vA=Math.abs(car.u);
+    const mu0=car.mu,wt=c.drive==='rwd'?1-car.ff:c.drive==='fwd'?car.ff:1,dr=c.drive==='fwd'?-1:c.drive==='rwd'?1:0;
+    const ffAccel=G*mu0*wt/Math.max(0.3,1-dr*mu0*car.h/car.L),ffK0=Math.min(1,Math.max(0.3,1-dr*mu0*car.h/car.L)),ffRamp=ffK0+(1-ffK0)*Math.min(1,tl/0.3);
     if(conv){
       // torque converter: the impeller absorbs (rpm/K)^2, the turbine multiplies it, both fading toward coupling
       const Kc=car.stallRpm/Math.sqrt(Math.max(30,torqueAt(c,car.stallRpm)*car.pf)),SRr=clamp(turb/Math.max(1,K.weR),0,1);
       const cap=SRr<0.7?1:Math.max(0,1-Math.pow((SRr-0.7)/0.3,2)),TRr=c.stall-(c.stall-1)*Math.min(1,SRr/0.85);
-      Tl=Math.pow(K.weR/Kc,2)*cap;Tg=Tl*TRr;
+      const convClutch=K.gov&&(c.gears.length>=8||lcStyle(c)==='hard'),kc=convClutch&&gov?Math.min(1,tl/0.2):1;   // the gearbox clutch closing
+      Tl=Math.pow(K.weR/Kc,2)*cap*kc;Tg=Tl*TRr;
+      if(gov&&!car.lcStage&&vA<15&&Te>0){
+        /* a converter car's launch control governs ENGINE SPEED, because that sets the converter's torque: from the set
+           rpm it settles within a tenth of a second toward the speed whose turbine torque the tyres should take */
+        const ffIn=1.25*ffAccel*car.m*car.r/(c.gears[0]*c.fd*c.eff*1.35582),need=ffIn*ffRamp;
+        const nFF=Kc*Math.sqrt(Math.max(5,need/Math.max(1,TRr)/Math.max(0.5,cap)));
+        const n0=nFF+Math.max(0,lr-nFF)*Math.max(0,1-tl/0.08),nT=Math.min(red*0.9,Math.max(nFF*0.75,n0));
+        Te=Math.max(0,Math.min(Te,Tl+Ieng*((nT-K.weR)*PI30)/0.05/1.35582));}
       // staged on launch control / brake boost the engine computer holds the engine at the launch rpm (the converter
       // won't let it go past its stall speed anyway)
       /* launch control in a modern automatic (8+ speeds, or BMW's) keeps a clutch inside the gearbox open while you sit
@@ -12953,7 +12986,7 @@ function stepDynamics(h){
       else if(atRest){K.t=0;K.Te0=0;
         if(!man&&car.brk<0.05){Tl=Tg=c.tq*0.12*clamp(1-turb/car.idle,0,1);}}   // a dual-clutch creeps a little with the brake off
       else{
-        if(!K.Te0){K.plain=car.lcGo==null;K.Te0=Math.max(40,torqueAt(c,Math.max(K.weR,1500))*car.pf);
+        if(!K.Te0){K.plain=car.lcGo==null;K.ffCap=null;K.Te0=Math.max(40,torqueAt(c,Math.max(K.weR,1500))*car.pf);
           // how hard to let it bite: a good driver drops it harder when the tyres have grip to spare
           const mu0=car.mu,wt=c.drive==='rwd'?1-car.ff:c.drive==='fwd'?car.ff:1,dir=c.drive==='fwd'?-1:c.drive==='rwd'?1:0;
           const aT=G*mu0*wt/Math.max(0.3,1-dir*mu0*car.h/car.L),aE=K.Te0*1.35582*c.gears[0]*c.fd*c.eff/car.r/car.m;
@@ -12968,11 +13001,17 @@ function stepDynamics(h){
           // slipping the clutch, a driver only lets it bite as hard as the tyres will take, more as the car gets going
           if(man)C=Math.min(C,K.Te0*(K.dumpK*ramp+(1.8-K.dumpK)*Math.min(1,Math.abs(car.u)/(car.tc?10:30))));}
         C=Math.min(C,Math.max(c.tq*2.2,K.Te0*2));
+        if(!man&&gov){   // dual-clutch launch control: the clutch only closes as far as the torque the computer asks for
+          if(K.ffCap==null){const want=1.25*ffAccel*car.m*car.r/(ov*c.eff*1.35582),have=Math.max(1,K.Te0*K.dumpK);K.ffCap=clamp(want/have,0.35,1);}
+          const ceil=Math.min(1,K.ffCap*ffRamp+(1-K.ffCap)*Math.min(1,vA/12));
+          C=Math.min(C,Math.max(K.Te0*0.3,K.Te0*ceil*1.1));}
         // a plain pull-away: the driver keeps the revs up off idle while the clutch slips (more revs the harder he's pressing)
         if(K.plain)C=Math.min(C,Math.max(0,Te+Ieng*((K.weR-(1100+900*car.thr))*PI30)/0.1/1.35582));
         // and he feathers the throttle so the engine doesn't run away while the clutch slips
         if(man&&K.t>=dumpT)Te=Math.max(0,Math.min(Te,C+Ieng*((Math.min(red*0.95,tgt+300)-K.weR)*PI30)/0.08/1.35582));
-        Tl=Tg=C;}}
+        Tl=Tg=C;
+        // and governs the engine at the launch rpm while the clutch takes up
+        if(!man&&gov)Te=Math.max(0,Math.min(Te,C+Ieng*((lr-K.weR)*PI30)/0.05/1.35582));}}
     if(K.weR<car.idle)Te=Math.max(Te,Tl+Ieng*((car.idle-K.weR)*PI30)/0.1/1.35582);   // the idle governor keeps it running
     K.weR=clamp(K.weR+(Te-Tl)*1.35582/Ieng*h/PI30,conv?500:600,red);
     // coupled: the converter at ~97 %, the clutch once the wheels have caught the engine
@@ -12985,7 +13024,9 @@ function stepDynamics(h){
   const TdrivePre=cplSlip?Tdrive/Math.max(0.05,(1-(tcsS?tcsS.fast:0))*(tcsS?1-tcsS.thr:1)):dirSign*Math.max(0,TengPre)*1.35582*car.pf*mult*ov*c.eff*hold;
 
   /* --- body-frame velocities at each axle --- */
-  const d=car.steer,cd=Math.cos(d),sd=Math.sin(d);
+  /* (drag strip game) torque steer: unequal half-shafts tug a front-driver's wheels under power, near the grip limit */
+  const dTS=(drive==='fwd'&&inGear&&dirSign>0)?0.010*clamp(((car.fxdPrev||0)/Math.max(1,muF*Nf)-0.6)/0.4,0,1.5):0;
+  const d=car.steer+dTS,cd=Math.cos(d),sd=Math.sin(d);
   const vfx=car.u,vfy=car.v+car.a*car.yr,vrx=car.u,vry=car.v-car.b*car.yr;
   // front tyre frame
   const fwx=vfx*cd+vfy*sd,fwy=-vfx*sd+vfy*cd;
@@ -12996,7 +13037,7 @@ function stepDynamics(h){
   const IW=5.0*(drive==='awd'?2:1),Irot=IW+(inGear?c.ie*ov*ov*(cplSlip?(c.trans==='auto'?0.25:0.12):turb<car.idle+(flareTop(c)-car.idle)*Math.pow(car.thr,0.7)?0.4:1):0);
   const denom=Math.max(Math.abs(vDrive),1.6);
   if(car.omegaT==null||car._omLast!==car.omega){car.omegaT=car.omega;car.phiWU=0;car.tsSlow=0;}   // set from outside (spawn, crash, teleport): tread and rim agree
-  let sr=(car.omegaT*car.r-vDrive)/denom;sr=clamp(sr,-1.2,8);   // slip at the tread (see the axle windup below)
+  let sr=(car.omegaT*car.r-vDrive)/denom;sr=clamp(sr,-1.2,8);car.srT=sr*(dirSign||1);   // slip at the tread (see the axle windup below)
   const fShape=s=>{const x=Math.abs(s),g=x<=SP?x/SP:Math.max(0.70,1-0.30*(x-SP)/0.90);return s<0?-g:g;};
   const muX=drive==='fwd'?muF:drive==='rwd'?muR:(muF+muR)/2;let FxD=muX*fShape(sr)*Nd;
   // traction control from the drag sim, mode Normal: tolerated slip, ramp, then servo the wheel back to peak
@@ -13082,7 +13123,20 @@ function stepDynamics(h){
   let Fy=FbyF+FyR-(spd>0.01?drag*car.v/spd:0);
   // a flat on one side drags that side back: the car pulls toward it
   const pullL=fl?((fl[0]?1:0)+(fl[2]?1:0))-((fl[1]?1:0)+(fl[3]?1:0)):0;
-  const Mz=car.a*FbyF-car.b*FyR+pullL*0.012*Gm*Math.min(1,Math.abs(car.u)/8)*Math.sign(car.u);
+  /* (drag strip game) the two driven tyres never push quite the same once they spin: the driveshaft's torque reaction
+     loads one side, a limited-slip diff sends torque to the other, and no two tyres grip alike (wear, pressure, the
+     rubber on the road). While they grip none of it matters; past peak slip it yaws the car and the driver has to
+     catch it with the wheel. */
+  let MzD=0;
+  if(inGear&&FxD*(dirSign||1)>0){
+    const over=clamp((Math.abs(sr)-SP)/SP,0,1);
+    if(over>0){const n=(c.name||''),trk=1.58,P=car.SP||{};
+      const lsd=drive==='fwd'?(/type r|elantra n|gti|focus rs|golf r/i.test(n)?0.35:0.12):(c.hp>=300?0.45:0.15);
+      if(car.muLR==null){const hs=Math.sin((n.length*7.3+(c.hp||0)*0.11+(c.weight||0)*0.013)*127.1+311.7)*43758.5453;car.muLR=0.10*(2*(hs-Math.floor(hs))-1);}
+      const Ft=Math.abs(FxD),Tds=Math.abs(Tin)/Math.max(1,c.fd),dNlr=(P.rollK||0)*(drive==='fwd'?0:1)*Tds/trk;
+      MzD=(-(lsd*muX*dNlr*over)*trk/2-(drive==='fwd'?0.03*Ft*over*(1+lsd):0)+car.muLR*Ft*0.5*over*trk/2*(drive==='fwd'?-1:1))*(dirSign||1);}}
+  car.fxdPrev=Math.abs(FxD);
+  const Mz=car.a*FbyF-car.b*FyR+MzD+pullL*0.012*Gm*Math.min(1,Math.abs(car.u)/8)*Math.sign(car.u);
   /* at (nearly) a standstill the brakes hold the car by static friction: up to the calipers' clamp on the undriven
      axle (and on the driven one when it isn't already overpowered), and no more than those tyres can grip. If the
      driven tyres push harder than that, the car creeps forward against the brakes. */
@@ -17173,10 +17227,18 @@ function raceFrame(dt){const R=RACE;if(!R.on)return;const a=R.a;if(!a||!a.alive)
 function raceThink(a,dt){const R=RACE,I=a.in;
   const xL=RACE_X-LANE_OFF,look=Math.max(12,Math.abs(a.u)*0.8),dx=xL-a.x,dz=-look;
   const fx=Math.cos(a.psi),fz=-Math.sin(a.psi),lx=-Math.sin(a.psi),lz=-Math.cos(a.psi),f=dx*fx+dz*fz,l=dx*lx+dz*lz;
-  I.steer=clamp(Math.atan2(2*(a.L||2.8)*l,f*f+l*l),-0.45,0.45);I.hand=0;
+  const pp=clamp(Math.atan2(2*(a.L||2.8)*l,f*f+l*l),-0.45,0.45);I.hand=0;
+  if(R.on&&(R.phase==='race'||R.phase==='roll')){
+    /* (drag strip game) a driver's hands: he sees the car step out a fifth of a second late, steers for the lane and
+       against the yaw rate, gentler as speed builds, and can only turn the wheel so fast. The car's yaw is physics;
+       this is only how he answers it. */
+    const kv=Math.min(1,8/Math.max(1,Math.abs(a.u))),want=clamp(pp*Math.max(kv,0.35)-0.25*(a.yr||0)*kv,-0.17,0.17);
+    const H=a.stH||(a.stH=[]);H.push([a.t||0,want]);while(H.length>2&&H[1][0]<=(a.t||0)-0.15)H.shift();
+    const del=H[0][0]<=(a.t||0)-0.15?H[0][1]:0,cur=I.steer||0;I.steer=cur+clamp(del-cur,-0.35*dt,0.35*dt);}
+  else{I.steer=pp;a.stH=null;}
   if(!R.on||R.phase==='stage'||R.phase==='off'){I.thr=0;I.brk=1;a.lcStage=false;return;}
-  const lc=a.launchMode&&a.launchMode!=='off'&&!(IND[a.spec.ind]||{}).electric;
-  if(R.phase==='count'){I.brk=1;I.thr=lc?1:0;a.lcStage=lc&&R.ct>0.15;
+  const evA=!!(IND[a.spec.ind]||{}).electric,lc=a.launchMode&&a.launchMode!=='off'&&(!evA||a.launchMode==='lc');
+  if(R.phase==='count'){I.brk=1;I.thr=lc?(evA?0.22:1):0;a.lcStage=lc&&R.ct>0.15;
     // brake boosting is done by foot: the driver feathers the throttle to sit at the launch rpm without overpowering the brakes
     if(lc&&a.launchMode==='bb'){const lr=Math.min(a.launchRpm||2000,a.stallRpm||2500);a.bbT=clamp((a.bbT||0.2)+((lr-(a.rpm||0))/lr)*0.02-(a.u>0.05?0.02:0),0.05,1);I.thr=a.bbT;}
     return;}   // revs up on the brake from the first honk
@@ -17542,6 +17604,16 @@ function applyGCam(o,m,c,s){
   // back along the car's heading under acceleration, in under braking; out to the side under cornering
   camera.position.x+=(-c*o.lon+(s)*o.lat)*m;camera.position.z+=(s*o.lon+(c)*o.lat)*m;camera.position.y+=o.y*m;
   camera.rotateX(o.pitch*m);camera.rotateZ(o.roll*m);}
+/* (drag strip game) the camera shakes when the car is losing traction: hard with wheel hop (the axle slamming the body
+   up and down), a lighter buzz through a straight spin, nothing once the tyres hook, and little above 70 mph */
+const GSH={e:0,t:0};
+function gripShake(dt,m){
+  GSH.t+=dt;const mph=Math.abs(car.u)*MPH_PER_MS;
+  const tgt=car.disabled?0:Math.min(1,Math.abs(car.hop||0)*5+Math.min(1,Math.max(0,(car.spinSpd||0)-0.3)/6)*0.45)*(mph<70?1:0.3);
+  GSH.e+=(tgt-GSH.e)*Math.min(1,dt*(tgt>GSH.e?25:6));
+  if(GSH.e<0.01)return;const k=GSH.e*m,t=GSH.t;
+  camera.position.y+=nz(t,71,0.3)*0.045*k;camera.position.x+=nz(t,53,1.7)*0.03*k;camera.position.z+=nz(t,61,2.9)*0.025*k;
+  camera.rotateZ(nz(t,47,0.8)*0.006*k);}
 function driveCamera(dt){
   if(!CAMV.init)GCAM.init=false;   // spawn / teleport: no fake jolt
   const FX=speedFx(dt),GC=gForceCam(dt);
@@ -17562,7 +17634,7 @@ function driveCamera(dt){
     const s=car.susp,dir=lookBack?-1:1;
     camera.position.set(car.x+cp*(lookBack?-1.9:0.25),1.32-(s.f+s.r)/2*U*0.6,car.z-sp*(lookBack?-1.9:0.25));
     const ly=lookBack?0:CAMV.yaw;const c2=Math.cos(car.psi+ly),s2=Math.sin(car.psi+ly);
-    camera.lookAt(camera.position.x+c2*30*dir,1.0,camera.position.z-s2*30*dir);if(!lookBack)applyGCam(GC,0.18,cp,sp);shakeCam(FX,0.5);camera.fov=fovBase+6+FX.fov;camera.updateProjectionMatrix();CAMV.init=false;return;}
+    camera.lookAt(camera.position.x+c2*30*dir,1.0,camera.position.z-s2*30*dir);if(!lookBack)applyGCam(GC,0.18,cp,sp);shakeCam(FX,0.5);gripShake(dt,0.6);camera.fov=fovBase+6+FX.fov;camera.updateProjectionMatrix();CAMV.init=false;return;}
   camera.fov=(CAMV.mode===1?fovBase-8:fovBase)+FX.fov;camera.updateProjectionMatrix();
   const back=(CAMV.mode===1?11:6.4)*CAMV.zoom*(lookBack?1:FX.back),up=(CAMV.mode===1?3.9:2.25)*CAMV.zoom*(lookBack?1:FX.up);
   const yaw=car.psi+CAMV.yaw;
@@ -17576,7 +17648,7 @@ function driveCamera(dt){
   camera.position.copy(CAMV.pos);
   camera.lookAt(car.x+Math.cos(yaw)*1.2,0.95,car.z-Math.sin(yaw)*1.2);
   if(!lookBack)applyGCam(GC,CAMV.mode===1?1.3:1,cp,sp);
-  shakeCam(FX,1);
+  shakeCam(FX,1);gripShake(dt,1);
 }
 let menuT=0;
 function menuCamera(dt){
@@ -18074,7 +18146,8 @@ function clusterFrame(mph){if(clusterSig()!==QMC.sig)clusterBuild();if(!QMC.on)r
   const eg=document.getElementById('cl-g-P');if(eg)eg.textContent=Math.abs((car.ax||0)/9.81).toFixed(2);}
 function lcHud(){const el=$('lcbar');if(!el)return;let t='';
   if(car.lcStage){const bb=car.launchMode==='bb',r=Math.round((car.rpm||0)/100)*100;
-    t=(bb?'BRAKE BOOST':'LAUNCH CONTROL')+' · '+r+' RPM'+(car.boostPsi>0.5?' · '+car.boostPsi.toFixed(1)+' PSI':'')+' — RELEASE BRAKE';}
+    const evH=!!(IND[car.spec.ind]||{}).electric;
+    t=evH?'LAUNCH MODE · MOTORS PRE-LOADED — RELEASE BRAKE':(bb?'BRAKE BOOST':'LAUNCH CONTROL')+' · '+r+' RPM'+(car.boostPsi>0.5?' · '+car.boostPsi.toFixed(1)+' PSI':'')+' — RELEASE BRAKE';}
   if(el.textContent!==t)el.textContent=t;const h=!t;if(el.hidden!==h)el.hidden=h;el.classList.toggle('armed',!!t);}
 function drawHud(){
   const mph=Math.abs(car.u)*MPH_PER_MS;clusterFrame(mph);lcHud();
@@ -18389,14 +18462,15 @@ function renderPicks(){
 const LAUNCH=(()=>{try{return JSON.parse(localStorage.getItem('backroads.launch')||'{}')||{};}catch(e){return {};}})();
 function launchCfg(key){const p=PRESETS[key]||{},ev=(IND[p.ind]||{}).electric,red=p.redline||6500;
   const lo=1500,hi=Math.max(lo+500,Math.round((red-300)/100)*100);
-  const def={mode:ev?'off':(p.launch==='bb'?'bb':p.launch==='none'?'off':'lc'),rpm:clamp(Math.round((p.launchRpm||Math.min(3500,red*0.5))/100)*100,lo,hi)};
-  const s=Object.assign({},def,LAUNCH[key]||{});s.rpm=clamp(+s.rpm||def.rpm,lo,hi);return {ev,lo,hi,mode:ev?'off':s.mode,rpm:s.rpm};}
+  const def={mode:ev?(p.launch==='lc'?'lc':'off'):(p.launch==='bb'?'bb':p.launch==='none'?'off':'lc'),rpm:clamp(Math.round((p.launchRpm||Math.min(3500,red*0.5))/100)*100,lo,hi)};
+  const s=Object.assign({},def,LAUNCH[key]||{});s.rpm=clamp(+s.rpm||def.rpm,lo,hi);return {ev,lo,hi,mode:ev?(s.mode==='lc'?'lc':'off'):s.mode,rpm:s.rpm};}
 function saveLaunch(key,patch){LAUNCH[key]=Object.assign({},LAUNCH[key]||{},patch);try{localStorage.setItem('backroads.launch',JSON.stringify(LAUNCH));}catch(e){}}
 function applyLaunch(key){const L=launchCfg(key);car.launchMode=L.mode;car.launchRpm=L.rpm;car.lcStage=false;car.lcGo=null;}
 function renderLaunch(){const C=CARS[pick.i],L=launchCfg(C.key),row=$('lcRow');if(!row)return;
-  row.hidden=L.ev;if(L.ev)return;
-  const segs=$('lcSegs');segs.innerHTML=[['off','Off'],['lc','Launch control'],['bb','Brake boost']].map(([v,t])=>'<button type="button" class="seg'+(L.mode===v?' on':'')+'" data-lc="'+v+'">'+t+'</button>').join('');
+  row.hidden=false;$('lcRpmBox').hidden=L.ev;
+  const segs=$('lcSegs');segs.innerHTML=(L.ev?[['off','Off'],['lc','Launch mode']]:[['off','Off'],['lc','Launch control'],['bb','Brake boost']]).map(([v,t])=>'<button type="button" class="seg'+(L.mode===v?' on':'')+'" data-lc="'+v+'">'+t+'</button>').join('');
   segs.querySelectorAll('[data-lc]').forEach(b=>b.addEventListener('click',()=>{saveLaunch(C.key,{mode:b.dataset.lc});renderLaunch();}));
+  if(L.ev)return;
   const r=$('lcRpm'),v=$('lcRpmV');r.min=L.lo;r.max=L.hi;r.value=L.rpm;v.textContent=L.rpm+' rpm';$('lcRpmBox').classList.toggle('off',L.mode==='off');
   r.title=L.mode==='bb'?'Brake boost holds at the converter stall speed, up to this rpm':'Engine speed held on the brake before the launch';
   if(!r._b){r._b=1;r.addEventListener('input',()=>{const k=CARS[pick.i].key;saveLaunch(k,{rpm:+r.value});$('lcRpmV').textContent=r.value+' rpm';});}}
