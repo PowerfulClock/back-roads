@@ -17727,14 +17727,19 @@ function applyGCam(o,m,c,s){
 const GSH={e:0,t:0};
 function gripShake(dt,m){
   GSH.t+=dt;const mph=Math.abs(car.u)*MPH_PER_MS;
-  // scaled for this game's chase camera (several metres back, where the drag game's few centimetres don't show);
-  // a sideways slide shakes it too
-  const slide=Math.max(car.slideF||0,car.slideR||0)-(car.spinSpd||0);
-  const tgt=car.disabled?0:Math.min(1,Math.abs(car.hop||0)*5+Math.min(1,Math.max(0,(car.spinSpd||0)-0.3)/3)*0.8+Math.min(1,Math.max(0,slide-1.5)/6)*0.4)*(mph<70?1:0.4);
-  GSH.e+=(tgt-GSH.e)*Math.min(1,dt*(tgt>GSH.e?25:6));
+  /* scaled for this game's chase camera: moving the camera a few centimetres (the drag game's close camera) barely
+     shows from several metres back, so the shake here is mostly rotation, the whole picture shuddering the way a
+     camera bolted to the car does when the tyres break loose. Two layers: a fast tyre chatter (~12-20 Hz) and a
+     slower lurch (~5 Hz) as the grip comes and goes; wheel hop slams it, a sideways slide adds to it. */
+  const spin=car.spinSpd||0,slide=Math.max(car.slideF||0,car.slideR||0)-spin;
+  const tgt=car.disabled?0:Math.min(1.3,Math.abs(car.hop||0)*7+Math.min(1,Math.max(0,spin-0.2)/2.2)+Math.min(1,Math.max(0,slide-1.2)/5)*0.5)*(mph<70?1:0.5);
+  GSH.e+=(tgt-GSH.e)*Math.min(1,dt*(tgt>GSH.e?30:5));
   if(GSH.e<0.01)return;const k=GSH.e*m,t=GSH.t;
-  camera.position.y+=nz(t,71,0.3)*0.16*k;camera.position.x+=nz(t,53,1.7)*0.10*k;camera.position.z+=nz(t,61,2.9)*0.08*k;
-  camera.rotateZ(nz(t,47,0.8)*0.02*k);camera.rotateX(nz(t,59,2.2)*0.008*k);}
+  const fast=f=>nz(t,f,f*0.37),slow=f=>nz(t,f*0.3,f*0.11);
+  camera.position.y+=(fast(97)*0.10+slow(97)*0.12)*k;camera.position.x+=(fast(83)*0.08+slow(83)*0.06)*k;
+  camera.rotateZ((fast(71)*0.016+slow(71)*0.022)*k);     // roll
+  camera.rotateX((fast(89)*0.012+slow(89)*0.016)*k);     // pitch
+  camera.rotateY((fast(103)*0.006+slow(103)*0.010)*k);}  // yaw
 function driveCamera(dt){
   if(!CAMV.init)GCAM.init=false;   // spawn / teleport: no fake jolt
   const FX=speedFx(dt),GC=gForceCam(dt);
