@@ -12697,6 +12697,29 @@ function tcsUpdate(d){const S=tcsState(),C=tcsCfg(),h=d.h;
 
 const c0=()=>car.spec||{};
 function flareTop(c){if(window.OLDFLARE)return car.stallRpm;return Math.min(car.stallRpm,(c.trans==='auto'||c.trans==='cvt'||c.trans==='ecvt')?1900:1450);}
+/* ---- Holding launch revs (drag strip game's launch styles), done in the engine physics here ----
+   hard   : a hard ignition-cut limiter (BMW M, bikes, the Demon's transbrake). The revs hit the limit, the spark is
+            cut, they fall a few hundred rpm against the engine's own friction and climb straight back: bum-bum-bum.
+   soft   : a factory soft-cut (manual launch control). It drops cylinders instead, a faster, shallower stutter.
+   steady : drive-by-wire launch control (dual-clutch, paddle-shift): the ECU holds the revs on throttle and timing.
+   loaded : a torque-converter automatic on launch control: the ECU sets the revs with the converter pushing on the brakes.
+   bb     : brake boosting. No computer at all: the driver's own feet, throttle against the brake, and the converter. */
+function lcStyle(c){
+  if(car.launchMode==='bb')return 'bb';
+  if(/demon/i.test(c.name||''))return 'tbrake';
+  if(c.bike)return 'hard';
+  if(/\bm[2-8]\b|m[34]40i|m240i|m550i|m850i|x[3-6] ?m\b/i.test(c.name||''))return 'hard';   // BMW M launch control rides its limiter
+  return c.trans==='manual'?'soft':c.trans==='auto'?'loaded':'steady';}
+/* an ignition-cut limiter: full torque until the revs reach the limit, then no spark (only the engine's friction and
+   pumping, which pull it down) until they have fallen the cut depth, then the spark comes back. Te in lb-ft. */
+function lcLimiter(st,we,lr,Te,c){
+  const L=car.lcLim||(car.lcLim={cut:false,n:0,lo:0});
+  if(!L.cut&&we>=lr){L.cut=true;L.n++;L.lo=lr-lr*(st==='soft'?0.03:0.09)*(0.75+0.5*Math.random());}
+  else if(L.cut&&we<=L.lo)L.cut=false;
+  car.lcCut=L.cut?(st==='soft'?1:2):0;
+  if(!L.cut)return Te;
+  const fr=c.tq*(0.045+0.06*we/(c.redline||6500));   // friction with the spark off (the throttle stays open: little pumping)
+  return st==='soft'?-fr*0.8:-fr;}   // soft cut: only some cylinders drop, so the revs fall more gently
 function playerPedals(h){
   if(car.state!=='D'&&car.state!=='M')car.lcStage=false;
   const ctl=controls();
@@ -12720,9 +12743,20 @@ function playerPedals(h){
     const brkIn=kbB||padB>0.5,thrIn=kbF||padT>0.5;
     // armed only on purpose: both pedals held together at a standstill for a moment (a quick overlap while pulling
     // away from a stop is just a normal start)
-    if(lcOn&&Math.abs(speed)<0.8&&brkIn&&thrIn&&!car.disabled){car.lcHold=(car.lcHold||0)+h;wantBrk=1;car.revT=0;
-      if(car.lcHold>0.35){car.lcStage=true;car.lcGo=null;wantThr=Math.max(1,padT);}else wantThr=0;}
-    else{if(car.lcStage&&thrIn&&!brkIn){car.lcGo=car.t||0;car.lcSnap=true;}car.lcStage=false;car.lcHold=0;
+    const bbM=car.launchMode==='bb';
+    if(lcOn&&Math.abs(speed)<0.8&&brkIn&&thrIn&&!car.disabled){car.lcHold=(car.lcHold||0)+h;car.revT=0;
+      if(bbM){
+        /* brake boosting is all the driver: the brake pedal and the throttle are exactly what you press. On a
+           controller that's the triggers; on the keyboard, holding W squeezes the throttle in slowly (let go to hold it
+           where it is, tap to add) and S is a firm brake. Too much throttle for the brakes and the car creeps or lights
+           the tyres up; that's the physics, not a script. */
+        wantBrk=PAD.on&&padB>0?padB:0.9;
+        if(PAD.on&&padT>0)wantThr=padT;else{car.bbKb=Math.min(1,(car.bbKb==null?car.thr:car.bbKb)+h*0.55);wantThr=car.bbKb;}
+        if(car.lcHold>0.35){car.lcStage=true;car.lcGo=null;}}
+      else{wantBrk=1;
+      if(car.lcHold>0.35){car.lcStage=true;car.lcGo=null;wantThr=Math.max(1,padT);}else wantThr=0;}}
+    else if(bbM&&car.lcStage&&brkIn&&!thrIn&&Math.abs(speed)<0.8){wantBrk=PAD.on&&padB>0?padB:0.9;wantThr=PAD.on?padT:0;car.bbKb=car.thr;}   // feathering: foot off the gas a moment, still on the brake
+    else{if(car.lcStage&&thrIn&&!brkIn){car.lcGo=car.t||0;car.lcSnap=true;}car.lcStage=false;car.lcHold=0;car.bbKb=null;
       if(!thrIn)car.lcGo=null;
     if(kbB){if(speed>0.6)wantBrk=1;else{car.revT+=h;wantBrk=1;if(car.revT>(lcOn?0.5:0.18)&&speed<0.6){car.state='R';car.revT=0;}}}else car.revT=0;}
   }else{ // reverse
@@ -12774,6 +12808,7 @@ function stepDynamics(h){
   const wheelRpm=Math.abs(car.omega)*60/(2*Math.PI);
   const turb=inGear?wheelRpm*ov:0;
   let rpm,mult=1;
+  if(!car.lcStage){car.lcCut=0;if(car.lcLim)car.lcLim.cut=false;}
   if(!inGear){
     // Park / Neutral: the engine is free, it just revs against its own inertia and the limiter
     const tgtR=car.idle+car.thr*(c.redline*1.02-car.idle);
@@ -12789,7 +12824,12 @@ function stepDynamics(h){
     // launch control: staged on the brake the engine sits on the launch-rpm limiter; just after the launch the
     // driveline slips from that rpm until the wheels catch up (or 3 s, or the throttle comes up)
     if(car.launchMode&&car.launchMode!=='off'){const lr=car.launchMode==='bb'?Math.min(car.launchRpm||2000,car.stallRpm):(car.launchRpm||3000);
-      if(car.lcStage){flare=lr+Math.sin((car.t||0)*55)*35;car.lcRpm=null;}
+      if(car.lcStage){car.lcRpm=null;const st=lcStyle(c);
+        if(car.cpl);   // the clutch / converter model below runs the limiter on the engine's own speed
+        else if(st==='hard'||st==='soft'||st==='tbrake'){const L=car.lcLim||(car.lcLim={cut:false,n:0,lo:0}),fr=car.flareRpm||car.idle;
+          if(!L.cut&&fr>=lr){L.cut=true;L.n++;L.lo=lr-lr*(st==='soft'?0.035:0.075)*(0.75+0.5*Math.random());}else if(L.cut&&fr<=L.lo)L.cut=false;
+          car.lcCut=L.cut?2:0;flare=L.cut?car.idle:lr+400;}
+        else if(st!=='bb')flare=lr+Math.sin((car.t||0)*13)*20;}
       else if(car.lcGo!=null){
         // the clutch bites: the engine is dragged down from the launch rpm toward wheel speed, and the energy in the
         // spinning flywheel goes into the tyres on top of the engine's own torque (see lcDump below). Launch too high
@@ -12802,7 +12842,7 @@ function stepDynamics(h){
     // the engine has inertia: pulling away it rises from idle together with the car (about 2,000 rpm a second under
     // load) instead of jumping straight to the converter's slip limit; free on the brake (launch control) it revs faster
     if(car.flareRpm==null)car.flareRpm=Math.max(car.idle,turb);
-    if(turb<flare){const up=car.lcStage?7000:2000,dn=car.lcGo!=null?(window.LCD||30000):8000;car.flareRpm+=clamp(flare-car.flareRpm,-dn*h,up*h);   // the clutch biting at a launch drags the revs down much faster
+    if(turb<flare){const up=car.lcStage?(car.lcLim&&!car.lcLim.cut?15000:7000):2000,dn=car.lcGo!=null?(window.LCD||30000):(car.lcStage?3000:8000);car.flareRpm+=clamp(flare-car.flareRpm,-dn*h,up*h);   // the clutch biting at a launch drags the revs down much faster
       rpm=Math.max(turb,car.flareRpm,car.idle*0.9);const sr=turb/rpm;mult=1+(c.stall-1)*Math.pow(1-sr,1.6)*Math.min(1,car.thr*1.5);}
     else{rpm=turb;car.flareRpm=turb;}
     car.freeRpm=rpm;
@@ -12896,10 +12936,20 @@ function stepDynamics(h){
       Tl=Math.pow(K.weR/Kc,2)*cap;Tg=Tl*TRr;
       // staged on launch control / brake boost the engine computer holds the engine at the launch rpm (the converter
       // won't let it go past its stall speed anyway)
-      if(car.lcStage)Te=Math.max(0,Math.min(Te,Tl+Ieng*((lr-K.weR)*PI30)/0.05/1.35582));
+      /* launch control in a modern automatic (8+ speeds, or BMW's) keeps a clutch inside the gearbox open while you sit
+         on it, so the engine revs free of the converter up to the launch limiter; the converter takes the load as that
+         clutch closes at the launch (drag strip game) */
+      if(car.lcStage&&car.launchMode==='lc'&&(c.gears.length>=8||lcStyle(c)==='hard')){Tl=c.tq*0.04;Tg=0;}
+      if(car.lcStage){const st=lcStyle(c);
+        if(st==='tbrake'||st==='hard'||st==='soft')Te=lcLimiter(st==='soft'?'soft':'hard',K.weR,lr,Te,c);
+        else if(st==='loaded')Te=Math.max(0,Math.min(Te,Tl+Ieng*((lr-K.weR)*PI30)/0.05/1.35582));}
+        // brake boost: nothing holds the revs but the converter itself and the driver's foot
     }else{
       const atRest=turb<car.idle*1.05&&car.thr<0.05;
-      if(car.lcStage){K.t=0;K.Te0=0;Te=Math.max(0,Math.min(Te,Ieng*((lr-K.weR)*PI30)/0.05/1.35582+c.tq*0.08));}   // clutch in, engine on the launch limiter
+      if(car.lcStage){K.t=0;K.Te0=0;const st=lcStyle(c);   // clutch in, engine on the launch limiter
+        if(st==='hard'||st==='soft')Te=lcLimiter(st,K.weR,lr,Te,c);
+        else{const tt=car.t||0,lh=lr+22*Math.sin(tt*2*Math.PI*2.1)+9*Math.sin(tt*2*Math.PI*5.3);   // drive-by-wire: dead steady, a faint hunt
+          Te=Math.max(0,Math.min(Te,Ieng*((lh-K.weR)*PI30)/0.05/1.35582+c.tq*0.08));}}
       else if(atRest){K.t=0;K.Te0=0;
         if(!man&&car.brk<0.05){Tl=Tg=c.tq*0.12*clamp(1-turb/car.idle,0,1);}}   // a dual-clutch creeps a little with the brake off
       else{
@@ -12960,8 +13010,18 @@ function stepDynamics(h){
   const brakeReq=car.brk*1.05*Gm;
   let FbF=Math.min(brakeReq*0.62,muF*Nf*0.97),FbR=Math.min(brakeReq*0.38,muR*Nr*0.97);
   const braking=car.brk>0.02;
+  /* brakes against the drivetrain (brake boosting, or just gas and brake together): the driven wheels' own calipers
+     clamp the axle torque. Whatever they can't hold turns the driven tyres, which push the car against the other
+     axle's brakes (below) or, past their grip, spin. Caliper torque at standstill is set by line pressure, not by
+     the tyre: about 1.3 g's worth across the car at full pedal, split 62/38 front/rear. */
+  const shD=drive==='rwd'?0.38:drive==='fwd'?0.62:1,BCAP=1.3*Gm*car.r;
+  let overB=false,holdD=0;
+  if(braking&&inGear&&!car.hand&&Tdrive*(dirSign||1)>0&&Math.abs(vDrive)<2.5){
+    const capD=car.brk*BCAP*shD,Td=Math.abs(Tdrive);holdD=Math.min(Td,capD);
+    if(Td>capD){overB=true;Tin=Tdrive-(dirSign||1)*capD;}}
+  car.bbHoldD=holdD;
   // wheel spin integration (the driven axle); braking holds it to road speed, like the drag sim
-  if(braking||car.hand&&rearDriven&&!frontDriven){
+  if((braking&&!overB)||car.hand&&rearDriven&&!frontDriven){
     car.omega=car.omegaT=vDrive/car.r;car.phiWU=(car.phiWU||0)*0.9;FxD=0;
   }else{
     /* (drag strip game) the driven tyres sit on a compliant axle: half-shafts, bushings or leaf springs wind up under
@@ -13005,7 +13065,7 @@ function stepDynamics(h){
   if(drive==='fwd')FxF=FxD;else if(drive==='rwd')FxR=FxD;else{FxF=FxD*0.4;FxR=FxD*0.6;}
   // brake forces oppose each axle's rolling direction
   const sgnF=Math.abs(fwx)>0.05?Math.sign(fwx):0,sgnR=Math.abs(vrx)>0.05?Math.sign(vrx):0;
-  if(braking){FxF-=sgnF*FbF;FxR-=sgnR*FbR;}
+  if(braking&&Math.abs(car.u)>=0.3){FxF-=sgnF*(overB&&frontDriven?0:FbF);FxR-=sgnR*(overB&&rearDriven?0:FbR);}
   let rearLock=0;
   if(car.hand){FxR=-sgnR*muR*Nr*0.8;rearLock=1;}
   // rolling resistance
@@ -13023,13 +13083,27 @@ function stepDynamics(h){
   // a flat on one side drags that side back: the car pulls toward it
   const pullL=fl?((fl[0]?1:0)+(fl[2]?1:0))-((fl[1]?1:0)+(fl[3]?1:0)):0;
   const Mz=car.a*FbyF-car.b*FyR+pullL*0.012*Gm*Math.min(1,Math.abs(car.u)/8)*Math.sign(car.u);
+  /* at (nearly) a standstill the brakes hold the car by static friction: up to the calipers' clamp on the undriven
+     axle (and on the driven one when it isn't already overpowered), and no more than those tyres can grip. If the
+     driven tyres push harder than that, the car creeps forward against the brakes. */
+  let tbF=0,tbR=0,held=false;
+  if(braking&&Math.abs(car.u)<0.3){
+    const shO=drive==='awd'?0:1-shD,NO=drive==='fwd'?Nr:Nf,muO=drive==='fwd'?muR:muF;
+    let capS=Math.min(car.brk*BCAP*shO/car.r,muO*NO);if(!overB)capS+=car.brk*BCAP*shD/car.r;
+    const push=FxD;   // the driven tyres' forward push (zero while their own brakes hold them)
+    const need=Fx+car.u*m/h;   // the force that would stop it this step
+    if(Math.abs(need)<=capS){Fx=-car.u*m/h;Fy=-car.v*m/h*0.5;held=true;}   // static: the brakes take whatever stops it
+    else Fx-=Math.sign(need)*capS;
+    const fo=Math.min(Math.abs(push),capS)*car.r;   // the undriven axle's caliper torque holding the car back
+    if(drive==='fwd'){tbF=holdD;tbR=fo;}else if(drive==='rwd'){tbR=holdD;tbF=fo;}else{tbF=holdD*0.45;tbR=holdD*0.55;}}
   // integrate
   const axb=Fx/m,ayb=Fy/m;
   car.u+=(axb+car.v*car.yr)*h;car.v+=(ayb-car.u*car.yr)*h;car.yr+=Mz/car.Iz*h;
-  // at a standstill with the brake on, hold the car
-  if(braking&&Math.abs(car.u)<0.25&&car.thr<0.05){car.u*=0.8;car.v*=0.8;car.yr*=0.8;if(Math.abs(car.u)<0.05){car.u=0;car.v=0;car.yr=0;}}
+  if(held){car.u=0;car.v*=0.5;car.yr*=0.5;if(Math.abs(car.v)<0.02){car.v=0;car.yr=0;}}
+  // drivetrain torque reacted by the brakes, for the body (stepSusp): caliper torques and the driveshaft twist
+  car.lhold=(tbF+tbR>1)?{tbf:tbF,tbr:tbR,roll:Math.abs(Tdrive)/Math.max(1,c.fd),push:drive==='fwd'?0:Math.abs(FxD)*(drive==='awd'?0.6:1),fbrk:drive==='fwd'?0:tbF/car.r}:null;
   if(spd<0.4&&Math.abs(Tdrive)<1&&!braking){car.v*=Math.max(0,1-6*h);car.yr*=Math.max(0,1-6*h);}
-  const ax=axb,ay=ayb;car.ax+=(ax-car.ax)*Math.min(1,h/0.06);car.ay+=(ay-car.ay)*Math.min(1,h/0.035);
+  const ax=held?0:axb,ay=held?0:ayb;car.ax+=(ax-car.ax)*Math.min(1,h/0.06);car.ay+=(ay-car.ay)*Math.min(1,h/0.035);
   // world position
   const cp=Math.cos(car.psi),spp=Math.sin(car.psi);
   car.x+=(car.u*cp-car.v*spp)*h;          // forward (cos,-sin), left (-sin,-cos)
@@ -13039,7 +13113,7 @@ function stepDynamics(h){
   /* --- outputs for HUD, audio, smoke --- */
   let disp=rpm;
   if(car.shiftT>0&&car.shiftDur>0){const k=clamp(1-car.shiftT/car.shiftDur,0,1);disp=car.shiftFrom+(rpm-car.shiftFrom)*k;if(rpm>car.shiftFrom)disp+=(rpm-car.shiftFrom)*0.3*Math.sin(Math.PI*k);}
-  car.rpm+=(disp-car.rpm)*Math.min(1,h/0.04);
+  car.rpm+=(disp-car.rpm)*Math.min(1,h/(car.lcCut||(car.lcLim&&car.lcStage)?0.006:0.04));   // a limiter's bounce is too quick to smooth over
   car.rpmEng=rpm;
   car.load=car.thr<0.03?0:clamp(0.25+0.75*(1-Math.pow(1-car.thr,1.7)),0,1);
   car.slipR=sr;
@@ -13067,6 +13141,15 @@ function stepSusp(dt){
   let tgtF,tgtR;
   if(a>=0){tgtF=-transfer/(P.df*wf*wf)*(1-(frontDriven?P.as*0.8:P.al*0.4))*(P.dragLift||1);tgtR=transfer/((1-P.df)*wr*wr)*(1-(rearDriven?P.as:0.05));}
   else{tgtF=-transfer/(P.df*wf*wf)*(1-P.ad);tgtR=transfer/((1-P.df)*wr*wr)*(1-P.al);}
+  /* holding a launch against the brakes (drag strip game): the caliper torques the anti-dive / anti-lift geometry
+     passes into the body make a nose-up moment the springs react (front extends, rear compresses), per unit mass
+     like a load transfer. They come straight from the drivetrain torque the brakes are holding (stepDynamics). */
+  const LH=car.lhold;
+  if(LH&&!(a>0.3)){const M=(P.ad||0)*LH.tbf+(P.al||0)*LH.tbr,tr=M/(P.L*P.m);
+    tgtF+=-tr/(P.df*wf*wf);tgtR+=tr/((1-P.df)*wr*wr);
+    /* and the tyre forces at the road: the front tyres pulling back on the brakes lift the nose through the anti-dive
+       geometry, the rear tyres pushing forward lift the tail through the anti-squat (a live axle's links most) */
+    const hl=P.h/P.L;tgtF+=-(P.ad||0)*(LH.fbrk||0)*hl/(P.m*P.df*wf*wf);tgtR+=-(P.as||0)*(LH.push||0)*hl/(P.m*(1-P.df)*wr*wr);}
   tgtF*=M_TO_U;tgtR*=M_TO_U;
   const gEff=a/9.81;
   if(a>0&&rearDriven)tgtR+=gEff*P.tireSquat*IN_TO_U;
@@ -13076,7 +13159,8 @@ function stepSusp(dt){
   // roll: ~5 degrees per g on a muscle car, a little less on a sedan, at the axles' average ride frequency
   // about 3 degrees of roll per g for the muscle cars, a little less for the sedan, and well damped
   const rollPerG=P.cls==='muscle'?0.05:P.cls==='sedan'?0.046:0.04;
-  const tgtRoll=clamp(car.ay/9.81*rollPerG,-0.06,0.06),wroll=(wf+wr)/2*1.9,zroll=0.85;
+  // plus the driveshaft's torque twisting the body on its mounts while the brakes hold it
+  const tgtRoll=clamp(car.ay/9.81*rollPerG+(LH?Math.min(0.045,LH.roll*P.rollK/P.Kroll):0),-0.06,0.06),wroll=(wf+wr)/2*1.9,zroll=0.85;
   const N=6,hh=dt/N;
   for(let i=0;i<N;i++){
     const zf=P.dragLift?(s.vf<0?P.zf:P.z):P.zf;   // drag shocks: soft front rebound only
@@ -17092,7 +17176,10 @@ function raceThink(a,dt){const R=RACE,I=a.in;
   I.steer=clamp(Math.atan2(2*(a.L||2.8)*l,f*f+l*l),-0.45,0.45);I.hand=0;
   if(!R.on||R.phase==='stage'||R.phase==='off'){I.thr=0;I.brk=1;a.lcStage=false;return;}
   const lc=a.launchMode&&a.launchMode!=='off'&&!(IND[a.spec.ind]||{}).electric;
-  if(R.phase==='count'){I.brk=1;I.thr=lc?1:0;a.lcStage=lc&&R.ct>0.15;return;}   // revs up on the brake from the first honk
+  if(R.phase==='count'){I.brk=1;I.thr=lc?1:0;a.lcStage=lc&&R.ct>0.15;
+    // brake boosting is done by foot: the driver feathers the throttle to sit at the launch rpm without overpowering the brakes
+    if(lc&&a.launchMode==='bb'){const lr=Math.min(a.launchRpm||2000,a.stallRpm||2500);a.bbT=clamp((a.bbT||0.2)+((lr-(a.rpm||0))/lr)*0.02-(a.u>0.05?0.02:0),0.05,1);I.thr=a.bbT;}
+    return;}   // revs up on the brake from the first honk
   if(R.phase==='roll'){raceRollDrive(a,dt);return;}
   const fin=R.oFin!=null;
   if(!fin){if(a.lcStage){a.lcStage=false;a.lcGo=a.t||0;}if(I.brk>0){I.brk=0;a.brk=0;}I.thr=1;
@@ -17760,6 +17847,9 @@ function audioFrame(){
     const r0=car.shiftFrom,r1=Math.min(r0,car.rpmEng!=null?car.rpmEng:car.rpm);
     if(r0>r1+50){const pk=clamp(car.thr*1.6,0,1);rpmA=r1+(r0-r1)*SP.fall(p);
       const c=SP.cut(p)*pk;if(c>0.01)cutA=SP.trim?-c:c;if(pk>0.5)loadA=Math.max(loadA,0.95*pk);}}
+  // launch limiter: every spark cut drops the sound out at once and fires the unburnt charge in the exhaust
+  if(car.lcStage&&car.lcLim){const L=car.lcLim;if(car.lcCut){cutA=car.lcCut===1?0.85:2;loadA=1;}
+    if(L.n!==voice.lcN){voice.lcN=L.n;if(car.lcCut&&!BURB_CARS.has(car.key||''))voice.cutBlat(car.lcCut===1?0.3:0.42*(0.8+0.4*Math.random()),car.rpm);}}
   const b=car.boost||0;voice.update(rpmA,loadA,b,squeal,cutA,Math.abs(car.u)*MPH_PER_MS);
   if(voice.tyre){const ok=car.surf==='asphalt',sl=ok?Math.max(car.spinSpd||0,Math.max(0,slide-1.2)):0;voice.tyre(sl,ok?(car.spinKW||0)+Math.max(0,slide-1.2)*car.m*0.004:0,car.spec.tire,Math.abs(car.u)*MPH_PER_MS);}
   // blow-off: boost was up and the throttle just snapped shut (or an upshift cut it)
