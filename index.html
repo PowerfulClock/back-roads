@@ -12660,6 +12660,18 @@ function gearDown(){const c=car.spec,spd=car.u*MPH_PER_MS;
 function autoPick(){const c=car.spec,w=Math.abs(car.omega)*60/(2*Math.PI);let g=0;
   for(let i=c.gears.length-1;i>=0;i--){const r=w*c.gears[i]*c.fd;if(r>=schedFloor(c,car.thr)){g=i;break;}}return g;}
 
+/* AWD torque distribution: [base front share, least, most, coupling reaction time]. Rear-biased systems with a
+   clutch to the front (BMW xDrive, Nissan ATTESA, Porsche PTM, Mercedes 4MATIC+, Lamborghini Haldex, Cadillac,
+   trucks' auto 4WD) drive the rear and send the front what the rear can't take, a tenth of a second late; Haldex-type
+   front-biased cars (Golf R, RS3, Focus RS, Civic...) do the mirror image; Torsen/centre-diff cars (Audi quattro,
+   Subaru, Bugatti) split ~40/60 and shift torque away from a slipping axle almost at once; dual-motor EVs are
+   controlled per axle in milliseconds. */
+function awdSplit(c){const n=(c.name||'').toLowerCase();
+  if(/tesla|lucid|rivian|taycan|ioniq|ev6|mach-e|polestar|plaid/.test(n))return [0.45,0.25,0.65,0.03];
+  if(/golf r|\brs ?3\b|\bs3\b|focus rs|tiguan|\bgti\b|civic|mini|\ba3\b|q3|cla|gla|a 35|a35|cx-|mazda|outlander|rav4|cr-v/.test(n))return [0.9,0.5,1.0,0.12];
+  if(/audi|quattro|subaru|wrx|sti|bugatti|veyron|chiron|r8\b/.test(n))return [0.4,0.25,0.6,0.03];
+  if(/bmw|xdrive|gt-r|gtr|porsche|911|mercedes|amg|4matic|lamborghini|huracan|aventador|urus|cadillac|escalade|ferrari|purosangue|ford|f-150|raptor|chevrolet|gmc|ram|jeep|dodge|charger|challenger/.test(n))return [0.25,0.0,0.5,0.10];
+  return [0.4,0.2,0.6,0.08];}
 let DRAFT_P=null;   // the player's car, so traffic and the rival can draft it too
 /* how much of the car's drag the wake of the cars around it takes away (0..0.45) */
 function draftFor(me){if(!(me.u>12))return 0;const cp=Math.cos(me.psi),sp=Math.sin(me.psi);let k=0;
@@ -12732,12 +12744,12 @@ function tcsUpdate(d){const S=tcsState(),C=tcsCfg(),h=d.h;
      gives torque back over a third of a second. So the revs flare and sag with the tyres instead of being pinned. */
   {const SH=S.srH||(S.srH=new Float32Array(64));SH[(S.srI=(S.srI||0)+1)&63]=car.srT||0;
    if(vAbs<0.5&&dir>0&&!d.shifting)S.lch=true;
-   if(S.lch&&(vAbs>40||car.thr<0.2||dir<0)){S.lch=false;S.cut=S.cmd;S.on=S.cmd>0.02;}
+   if(S.lch&&(vAbs>40||car.gear>0||car.thr<0.2||dir<0)){S.lch=false;S.cut=S.cmd;S.on=S.cmd>0.02;}
    if(S.lch){const MD=car.MD||{},fwdK=car.spec.drive==='fwd'?1:0,gov=car.lcGo!=null&&vAbs<13;
      const tcSl=MD.tcSlip||1.4,tol=gov?Math.max(1.4,1.05+0.30*(tcSl-1.4)/0.4)*(1+fwdK):tcSl*(1+0.8*fwdK),ramp=gov?0.11+0.10*fwdK:(MD.tcRamp||0.15)*(1+1.2*fwdK);
      const se=SH[(S.srI-Math.round(0.04/h))&63],err=Math.min(4,(se-SPK*tol)/SPK);
      S.ecuI=err>0?Math.min(0.45,(S.ecuI||0)+err*h*0.06/ramp):Math.max(0,(S.ecuI||0)-h*3);
-     const eCmd=Math.max(0.25,Math.min(1,1-0.07*Math.max(0,err)-S.ecuI));let ecu=1-S.cmd;
+     const eCmd=Math.min(1-0.85*(car.escReq||0),Math.max(0.25,Math.min(1,1-0.07*Math.max(0,err)-S.ecuI)));let ecu=1-S.cmd;
      ecu=eCmd<ecu?Math.max(eCmd,ecu-h*5):Math.min(eCmd,ecu+h*2.5);
      S.cmd=1-ecu;S.thr=S.cmd;S.fast=0;S.brake=0;S.on=false;S.cut=0;car.tcCut=S.cmd;return;}}
   const grip=clamp(d.muX/Math.max(0.3,car.mu||1),0.2,1);              // this surface's grip relative to dry asphalt
@@ -12856,10 +12868,15 @@ function playerPedals(h){
   car.hand=(ctl.hand||(PAD.on&&PAD.hand))?1:0;
   // steering: rate-limited, with the lock reduced at speed
   const v=Math.hypot(car.u,car.v);
-  const lock=0.58/(1+Math.pow(v/9,1.8));
+  // the lock is reduced at speed (a keyboard can't feather the wheel), but a sliding car gets as much more as it is
+  // sideways, so you can countersteer into a slide and hold a drift the way a driver would with full opposite lock
+  const slideA=v>3?Math.abs(Math.atan2(car.v,Math.abs(car.u))):0;
   let want=(ctl.left?1:0)-(ctl.right?1:0),rate=want?2.4:3.6;
   if(!want&&PAD.on&&PAD.steer&&MODE==='drive'&&!document.hidden){const a=-PAD.steer;want=Math.sign(a)*Math.pow(Math.abs(a),1.35);rate=4.5;}
   if(!want&&TOUCH.on&&MODE==='drive'&&!document.hidden){const a=-TOUCH.steer;want=Math.sign(a)*Math.pow(Math.abs(a),1.25);rate=4.2;}
+  // only for a countersteer (steering toward where the car is travelling), and only once it's really sliding (past ~6°)
+  const cs=want!==0&&Math.sign(want)===Math.sign(car.v);
+  const lock=Math.min(0.58,0.58/(1+Math.pow(v/9,1.8))+(cs?Math.max(0,slideA-0.10)*1.2:0));
   car.steer+=clamp(want*lock-car.steer,-rate*h,rate*h);
 }
 function stepDynamics(h){
@@ -12885,6 +12902,24 @@ function stepDynamics(h){
   const Nf=Math.max(0.15*Gm,Gm*car.ff-dN+dLoad*abal),Nr=Math.max(0.15*Gm,Gm*(1-car.ff)+dN+dLoad*(1-abal));
   const drive=c.drive,frontDriven=drive!=='rwd',rearDriven=drive!=='fwd';
   const Nd=drive==='rwd'?Nr:drive==='fwd'?Nf:Nf+Nr;
+  /* Lateral load transfer. Cornering moves load from the inside tyres to the outside ones (m·ay·h/track, shared by the
+     axles), and a tyre's grip coefficient falls as its load rises (load sensitivity), so an axle with its load piled
+     onto one tyre grips less than the same axle loaded evenly: why a car corners at ~1 g though it can launch
+     harder. On a driven axle the unloaded inside tyre also limits the drive: an open diff can only send it what that
+     tyre can take (it spins), a limited-slip diff sends the outside tyre up to its bias ratio more. Powering out of a
+     corner the inside wheel lights up first, the axle's slip runs away, and with it the cornering grip (combined
+     slip below): the back end steps out (RWD), the nose washes wide (FWD), or the car drifts on all fours (AWD).
+     Driving straight none of this changes anything. */
+  const ayL=Math.abs(car.ayF||0),trkW=1.58,dNtot=m*ayL*car.h/trkW,fShr=clamp(Nf/(Nf+Nr)+0.05,0.2,0.8);
+  const rF=Math.min(0.5,dNtot*fShr/Nf),rR=Math.min(0.5,dNtot*(1-fShr)/Nr);
+  const lsF=1-1.2*rF*rF,lsR=1-1.2*rR*rR;   // axle grip left after the load transfer (load sensitivity)
+  const nmL=(c.name||'');
+  const tbr=drive==='awd'?2.2:drive==='fwd'?(/type r|elantra n|gti|focus rs|golf r|mini.*(jcw|john cooper)/i.test(nmL)?2.5:1.0):(c.hp>=300?2.5:1.3);
+  const dK=r_=>clamp((0.5-r_)*(1+tbr),0.05,1);   // share of the axle's grip the drive can use, the inside tyre limiting
+  const dKF=dK(rF),dKR=dK(rR);
+  // a tyre's peak cornering grip is ~85% of its peak traction grip (measured tyre data: μy ≈ 0.85 μx). Per-car grip
+  // factors above 1 were tuned on drag launches, so only half of that (in log terms) carries into cornering.
+  const LATK=0.85/Math.sqrt(Math.max(1,c.gripAdj||1)),muFy=muF*lsF*LATK,muRy=muR*lsR*LATK;
 
   /* --- engine + torque converter + gearbox (drag-sim engine model) --- */
   const inGear=car.state==='D'||car.state==='M'||car.state==='R';
@@ -13150,7 +13185,18 @@ function stepDynamics(h){
   if(car.omegaT==null||car._omLast!==car.omega){car.omegaT=car.omega;car.phiWU=0;car.tsSlow=0;}   // set from outside (spawn, crash, teleport): tread and rim agree
   let sr=(car.omegaT*car.r-vDrive)/denom;sr=clamp(sr,-1.2,8);car.srT=sr*(dirSign||1);   // slip at the tread (see the axle windup below)
   const fShape=s=>{const x=Math.abs(s),g=x<=SP?x/SP:Math.max(0.70,1-0.30*(x-SP)/0.90);return s<0?-g:g;};
-  const muX=drive==='fwd'?muF:drive==='rwd'?muR:(muF+muR)/2;let FxD=muX*fShape(sr)*Nd;
+  /* Combined slip (Pacejka's Magic Formula weighting functions, the standard fit to measured tyre data): a tyre
+     driving hard corners with less force, and one cornering hard drives with less. Cornering force is the pure
+     curve x Gyk = 1/√(1+(8κ)²) for slip ratio κ: about 70% left at the peak of traction (κ≈0.14), but only
+     10-25% once the tyre is really spinning (κ 0.5-1+). Drive is the pure curve x Gxa = 1/√(1+(9α)²) for slip
+     angle α. So a spinning driven axle loses its grip sideways and that end of the car lets go: power oversteer on
+     a RWD car, understeer on a FWD one, donuts, fishtailing. With one kind of slip it is exactly the pure curve. */
+  const AP=0.179;
+  const aF=Math.atan2(fwy,Math.max(Math.abs(fwx),1.2)),aR=Math.atan2(vry,Math.max(Math.abs(vrx),1.2));
+  const aD=drive==='fwd'?Math.abs(aF):drive==='rwd'?Math.abs(aR):0.4*Math.abs(aF)+0.6*Math.abs(aR),Gxa=1/Math.sqrt(1+81*aD*aD);
+  const combX=q=>fShape(q)*Gxa;
+  const latC=(alpha,N,muL,q,B)=>-muL*N*Math.sin(1.35*Math.atan(B*alpha))/Math.sqrt(1+64*q*q);
+  const muX=drive==='fwd'?muF*lsF*dKF:drive==='rwd'?muR*lsR*dKR:(muF*lsF*dKF+muR*lsR*dKR)/2;let FxD=muX*combX(sr)*Nd;
   // traction control from the drag sim, mode Normal: tolerated slip, ramp, then servo the wheel back to peak
   let Tin=Tdrive;const evTC=(IND[c.ind]||{}).electric&&Tdrive!==0&&!window.NOEVTC;
   if(evTC){
@@ -13191,7 +13237,7 @@ function stepDynamics(h){
     let om=car.omega,omT=car.omegaT,phi=car.phiWU||0,tsS=car.tsSlow||0,Fsum=0,dNs=0;const prev=om;
     for(let k=0;k<nS;k++){
       const Ts=AX.k*phi+cWU*(om-omT),dN=Math.max(-Nd,0.5*AX.q*(Ts-tsS)/r);
-      const q=clamp((omT*r-vDrive)/denom,-1.2,8),Fk=clamp(muX*fOf(q),-muX,muX)*(Nd+dN);
+      const q=clamp((omT*r-vDrive)/denom,-1.2,8),Fk=clamp(muX*(q<=0?Math.max(-1,q/SP):fShape(q))*Gxa,-muX,muX)*(Nd+dN);
       om+=(Tin-wDir*Tb*(Math.abs(om)>0.01?1:0)-Ts)/IrR*hh;omT+=(Ts-Fk*r)/It*hh;phi+=(om-omT)*hh;
       Fsum+=Fk;dNs+=dN;}
     tsS+=(AX.k*phi-tsS)*Math.min(1,h/0.03);
@@ -13208,13 +13254,28 @@ function stepDynamics(h){
   car.omegaF=(drive==='fwd'?vrx:fwx)/car.r;car._omLast=car.omega;
   {const sx=Math.max(0,((car.omegaT||car.omega)*car.r-vDrive)/denom*(dirSign||1)-SP*1.35)*denom;car.spinSpd=sx;car.spinKW=Math.abs(FxD)*sx/1000;}
   if(!evCar){const flatD=fl&&((frontDriven&&(fl[0]||fl[1]))||(rearDriven&&(fl[2]||fl[3])));
+    // stability control: the yaw-rate and lateral-g sensors see the car turning more than the wheel asks (sideslip);
+    // past ~8° of slide it asks the engine for less, fully by ~20° (only with traction control on)
+    {const vb=Math.hypot(car.u,car.v),bS=vb>3?Math.abs(Math.atan2(car.v,Math.abs(car.u))):0;const yrW=car.u*Math.tan(car.steer)/car.L,yE=Math.abs(car.yr-yrW);   // the yaw the wheel asks for, and how far off the car is
+     car.escReq=car.tc&&car.thr>0.1&&vb>5?Math.max(clamp((bS-0.14)/0.21,0,1),clamp((yE-0.08)/0.17,0,1)):0;}
     tcsUpdate({h,vND:drive==='awd'?null:(drive==='fwd'?vrx:fwx),rEff:car.r*(flatD?0.96:1),TdrivePre,muX,Nd,dir:dirSign||1,braking,shifting:car.shiftT>0||car.slamT>0});}
 
   /* --- lateral: slip angles, saturating tyre curve, friction circle --- */
-  const latCurve=(alpha,N,muL)=>-muL*N*Math.sin(1.35*Math.atan(13*alpha));
-  const aF=Math.atan2(fwy,Math.max(Math.abs(fwx),1.2)),aR=Math.atan2(vry,Math.max(Math.abs(vrx),1.2));
+  /* cornering stiffness per unit load: softer at the front (11) than the rear (16), the stable understeer every road
+     car is built with (wider rear tyres, toe-in, compliance steer): ~1°/g, so the car runs straight at 250+ mph
+     with no hands and only steps out when something (power, a lift, the brakes) takes the rear's grip */
+  const BF=11,BR=16;
+  const latCurve=(alpha,N,muL,B)=>-muL*N*Math.sin(1.35*Math.atan(B*alpha));
   let FxF=0,FxR=0;
-  if(drive==='fwd')FxF=FxD;else if(drive==='rwd')FxR=FxD;else{FxF=FxD*0.4;FxR=FxD*0.6;}
+  if(drive==='fwd')FxF=FxD;else if(drive==='rwd')FxR=FxD;else{
+    // AWD: the base split, with what one axle can't put down (its grip less what cornering is using) sent to the
+    // other, up to the system's limits and only as fast as its coupling reacts
+    const AW=car.awdS||(car.awdS=awdSplit(c)),Fa=Math.abs(FxD);
+    const capF=Math.sqrt(Math.max(0,(muF*lsF*Nf)**2-(car.fyFp||0)**2)),capR=Math.sqrt(Math.max(0,(muR*lsR*Nr)**2-(car.fyRp||0)**2));
+    let tgt=AW[0];if(Fa>1){if(Fa*(1-tgt)>capR)tgt=1-capR/Fa;else if(Fa*tgt>capF)tgt=capF/Fa;}
+    tgt=clamp(tgt,AW[1],AW[2]);if(car.awdF==null)car.awdF=tgt;car.awdF+=(tgt-car.awdF)*Math.min(1,h/AW[3]);
+    FxF=FxD*car.awdF;FxR=FxD*(1-car.awdF);}
+  const FxFd=FxF,FxRd=FxR;   // the drive each axle carries (before brakes and rolling resistance)
   // brake forces oppose each axle's rolling direction
   const sgnF=Math.abs(fwx)>0.05?Math.sign(fwx):0,sgnR=Math.abs(vrx)>0.05?Math.sign(vrx):0;
   if(braking&&Math.abs(car.u)>=0.3){FxF-=sgnF*(overB&&frontDriven?0:FbF);FxR-=sgnR*(overB&&rearDriven?0:FbR);}
@@ -13222,10 +13283,25 @@ function stepDynamics(h){
   if(car.hand){FxR=-sgnR*muR*Nr*0.8;rearLock=1;}
   // rolling resistance
   FxF-=sgnF*rr*Nf;FxR-=sgnR*rr*Nr;
-  let FyF=latCurve(aF,Nf,muF),FyR=latCurve(aR,Nr,muR*(rearLock?0.5:1));
+  // the driven tyres' cornering force shares their grip with their wheelspin (combined slip, above)
+  const srN=inGear?clamp(((car.omegaT!=null?car.omegaT:car.omega)*car.r-vDrive)/denom,-1.2,8):0;
+  /* a driven axle is two tyres behind a differential: the drive goes to both equally until the unloaded inside tyre
+     can take no more; then it spins, and the diff sends the outside tyre up to its bias ratio times what the inside
+     gets (open diff ~1, limited-slip 2-3). Each tyre then shares its own grip between its drive and its cornering:
+     an open diff just spins the inside wheel (the outside one still corners: no drive out of the turn), an LSD
+     loads the outside tyre too, and once that one is overpowered the axle lets go. */
+  const latDrv=(alpha,N,muL,r_,Fax,B)=>{const Ni=N*(0.5-r_),No=N*(0.5+r_),Ci=muL*Ni,Co=muL*No,F=Math.abs(Fax),sg=Fax<0?-1:1;
+    let Fi,Fo;if(F/2<=Ci){Fi=Fo=F/2;}else{Fi=Ci;Fo=Math.min(F-Ci,tbr*Ci);}
+    // past peak slip the axle's tread is spinning: the inside tyre for sure, the outside one too if the diff can
+    // load it past its grip (bias ratio x the inside tyre's load against the outside's)
+    const spinT=Math.abs(srN)>SP*1.05,qa=Math.max(SP,Math.abs(srN)),ui=Math.min(1,Fi/Math.max(1,Ci)),uo=Math.min(1,Fo/Math.max(1,Co));
+    const kO=spinT?clamp((tbr*Ni/Math.max(1,No)-0.7)/0.3,0,1):0,qi=spinT?qa:SP*ui,qo=SP*uo+(qa-SP*uo)*kO;
+    return latC(alpha,Ni,muL*LATK,sg*qi,B)+latC(alpha,No,muL*LATK,sg*qo,B);};
+  let FyF=frontDriven?latDrv(aF,Nf,muF*lsF,rF,FxFd,BF):latCurve(aF,Nf,muFy,BF),FyR=rearLock?latCurve(aR,Nr,muRy*0.5,BR):rearDriven?latDrv(aR,Nr,muR*lsR,rR,FxRd,BR):latCurve(aR,Nr,muRy,BR);
   // friction circle per axle: longitudinal use eats into cornering grip
-  const circle=(Fx,Fy,N,m)=>{const lim=m*N,t=Math.hypot(Fx,Fy);if(t>lim){const k=lim/t;return[Fx*k,Fy*k];}return[Fx,Fy];};
-  [FxF,FyF]=circle(FxF,FyF,Nf,muF);[FxR,FyR]=circle(FxR,FyR,Nr,muR);
+  const circle=(Fx,Fy,N,mx,my)=>{const e=Math.hypot(Fx/(mx*N),Fy/(my*N));if(e>1){return[Fx/e,Fy/e];}return[Fx,Fy];};   // friction ellipse
+  car.fyFp=FyF/LATK;car.fyRp=FyR/LATK;   // cornering use of each axle's grip, in traction terms (for the AWD coupling)
+  [FxF,FyF]=circle(FxF,FyF,Nf,muF*lsF,muFy);[FxR,FyR]=circle(FxR,FyR,Nr,muR*lsR,muRy);
   // front forces into the body frame
   const FbxF=FxF*cd-FyF*sd,FbyF=FxF*sd+FyF*cd;
   const sp2=car.u*car.u+car.v*car.v,spd=Math.sqrt(sp2);
@@ -13262,7 +13338,7 @@ function stepDynamics(h){
     const fo=Math.min(Math.abs(push),capS)*car.r;   // the undriven axle's caliper torque holding the car back
     if(drive==='fwd'){tbF=holdD;tbR=fo;}else if(drive==='rwd'){tbR=holdD;tbF=fo;}else{tbF=holdD*0.45;tbR=holdD*0.55;}}
   // integrate
-  const axb=Fx/m,ayb=Fy/m;
+  const axb=Fx/m,ayb=Fy/m;car.ayF=(car.ayF||0)+(ayb-(car.ayF||0))*Math.min(1,h/0.04);   // lateral acceleration (for the load transfer)
   car.u+=(axb+car.v*car.yr)*h;car.v+=(ayb-car.u*car.yr)*h;car.yr+=Mz/car.Iz*h;
   if(held){car.u=0;car.v*=0.5;car.yr*=0.5;if(Math.abs(car.v)<0.02){car.v=0;car.yr=0;}}
   // drivetrain torque reacted by the brakes, for the body (stepSusp): caliper torques and the driveshaft twist
@@ -13416,7 +13492,7 @@ function spawnCar(key,color){
   car.x=MAP.spawn.x;car.z=MAP.spawn.z;car.psi=MAP.spawn.psi;
   skidPool.forEach(m=>m.visible=false);smokePool.forEach(m=>m.visible=false);
   car.lastWheel=[null,null,null,null];
-  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;car.aero=null;car.abK=0;car.draft=0;car.draftT=null;car.kdTo=null;car.tPrev=null;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
+  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;car.aero=null;car.awdS=null;car.awdF=null;car.fyFp=0;car.fyRp=0;car.abK=0;car.draft=0;car.draftT=null;car.kdTo=null;car.tPrev=null;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
   buildLightRig();
   syncCar(0);
 }
@@ -14276,7 +14352,7 @@ function trThink(a,dt,ALL){
   else if(ad>-res-0.45){const cap=clamp(a.spec.hp*745.7*0.8/(a.m*Math.max(v,5)),1.4,5.5);
     a.I=clamp(a.I+(ad-a.ax)*0.06*dt,-0.25,0.35);const ped=clamp((ad+res)/cap+a.I,0,1);I.thr=1-Math.pow(1-ped,1/1.7);if(a.emerg&&ad>P.a*0.5&&(Math.abs(a.steer||0)<0.07||v>18))I.thr=1;I.brk=0;
     // stability control, as on a modern cruiser: back the throttle off when the car starts to slide, or is already at the grip limit sideways
-    const beta=Math.abs(Math.atan2(a.v||0,Math.max(2,v))),latG=Math.abs(v*(a.yr||0))/((a.mu||1)*G);
+    const beta=Math.abs(Math.atan2(a.v||0,Math.max(2,v))),latG=Math.abs(v*(a.yr||0))/((a.mu||1)*0.72*G);   // a tyre corners at ~0.72-0.8 of its traction grip once the load piles onto the outside
     if(v>8&&(beta>0.07||latG>0.8))I.thr*=clamp(1-Math.max((beta-0.07)*9,(latG-0.8)*3.5),0.3,1);}
   else{I.thr=0;I.brk=clamp((-ad-res*0.5)/10,0,1);a.I=Math.max(0,a.I-dt*0.3);
     // stability control under braking: ease the brakes as the car starts to rotate, so it stays pointed where it's going
