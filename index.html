@@ -692,6 +692,36 @@ function lerpPts(pts,x){
 }
 function tireMu(k,T){const t=TIRES[k]||TIRES.summer;return t.mu*lerpPts(t.pts,T);}
 function airDensity(T){return 1.225*288.15/((T-32)*5/9+273.15);}
+/* Aerodynamics (the drag strip game's model, extended for the open road).
+   Drag  F = ½ρv²·CdA along the airflow. CdA is the car's drag area (Cd × frontal area): about 0.6-0.75 m² for a
+         sedan, 0.5-0.6 m² for a slippery hypercar, 1 m²+ for a pickup. Power to push the air goes as v³, which is
+         what sets top speed: twice the power buys only 26% more speed.
+   Yaw   a car going through the air at an angle (sliding, or a crosswind) shows the air more of its side, and the
+         drag area climbs roughly with sin²β: ~10% at 10°, several times the frontal figure fully sideways.
+   Lift  ClA (+ is downforce): an ordinary road car makes a little lift (ClA ≈ -0.12 m²) that unloads the tyres at
+         speed; a mid-engined supercar makes a little downforce; track specials (GT3 RS, SVJ, Senna...) ~0.6 m²;
+         a NASCAR Cup car ~2 m², an F1 car ~3.6 m². It goes onto the axles by the aero balance (front share), so
+         more grip and stopping at speed, which is real load on the tyres (and on the rolling resistance).
+   Wake  a car close behind another sits in its low-pressure wake: about 30-40% less drag at half a car length,
+         ~15-20% at two lengths, nearly nothing past five, and its own downforce drops in the dirty air. The lead
+         car gains a little too when one is right on its bumper (its base pressure is filled in).
+   Rolling resistance  Crr = 0.005 + (0.01 + 0.0095(v/100 km/h)²)/p, p in bar: it rises with speed (levelling off
+         past ~220 km/h, as speed-rated tyres do) and with lower tyre pressure.
+   Active aero  the Bugattis, McLarens, Paganis, the 918 and the Regera raise their rear wing as an air brake under
+         hard braking from speed (more drag and rear downforce), and the F1 car opens DRS on a straight. */
+const TIRE_BAR={drag:1.2,track:2.0,summer:2.4,allweather:2.4,allseason:2.4,touring:2.4,winter:2.2};
+function crrAt(tire,v){const p=TIRE_BAR[tire]||2.4,k=Math.min(2.2,Math.abs(v)*3.6/100);return 0.005+(0.01+0.0095*k*k)/p;}
+function aeroSetup(c){const n=(c.name||'').toLowerCase(),hp=c.hp||200;let cla=-1.3,bal=0.40;   // ClA in ft² as the drag game keeps it
+  if(c.cla!=null&&!isNaN(c.cla)){cla=c.cla;bal=(c.aeroBal!=null?c.aeroBal:45)/100;}
+  else if(c.bike)cla=-0.4;
+  else if(/nascar/.test(n)){cla=22.6;bal=0.45;}
+  else if(/formula 1|\bc38\b/.test(n)){cla=38.8;bal=0.42;}
+  else if(/agera rs|regera|senna|\bgt[234]\b|gt[23] rs|performante|\bsto\b|\bsvj\b|speciale|competizione|pista|\bz06\b|\bzr1\b|\bacr\b|\bgt500\b|\bnismo\b|z-tune|765lt|600lt|track edition|\bcs\b/.test(n)){cla=6.5;bal=0.42;}
+  else if(/jesko absolut/.test(n)){cla=2.1;bal=0.40;}       // the low-drag Jesko: ~150 kg of downforce at its top speed
+  else if((c.layout==='mid'||c.layout==='rear')&&hp>=450){cla=1.6;bal=0.42;}
+  else if(hp>=400){cla=-0.3;bal=0.42;}
+  const ab=/bugatti|mclaren|pagani|porsche 918|regera/.test(n),drs=/formula 1|\bc38\b/.test(n);
+  return {cla:cla*0.092903,bal,ab,abCda:ab?(c.cda||6)*0.092903*0.6:0,abCla:ab?0.6:0,drs};}
 function boostInfo(c){
   const I=IND[c.ind]||IND.na;
   if(c.bPsi!=null&&I.boosted&&!I.electric)return{psi:c.bPsi,naHp:c.hp*(c.bNaFrac||0.6),naFrac:Math.max(0.1,Math.min(1,c.bNaFrac||0.6)),specific:c.hp/(c.disp||1)};
@@ -1726,24 +1756,24 @@ Object.assign(PRESETS,{
     Weights are as-driven (fuel and driver). Drag (cda) is set from the top-speed runs and 0-300 km/h times
     (Veyron 253 mph / 16.7 s, Super Sport 267.9 / 14.6, Chiron 0-300 13.1 s, Super Sport 12.1 s, 304.8 mph prototype). Veyron 16.4 checked against an owner's 10.17 s @ 139.4 mph at
     Palm Beach; Chiron sits between an owner's 9.9 s (Drag Times) and Car and Driver's 9.1 s Super Sport. */
- veyron:Object.assign({},P1,{name:"2008 Bugatti Veyron 16.4",mfr:"Bugatti",hp:987,hpRpm:6000,tq:922,tqRpm:2200,redline:6500,
+ veyron:Object.assign({},P1,{name:"2008 Bugatti Veyron 16.4",mfr:"Bugatti",hp:987,hpRpm:6000,tq:922,tqRpm:2200,redline:6500,vmax:253,
   ind:"quad",disp:8.0,engSound:"w16",gears:[2.73,1.85,1.36,1.07,0.86,0.71,0.58],fd:3.56,drive:"awd",trans:"dct",
-  layout:"mid",tire:"summer",weight:4342,dist:45,tireD:27.6,cda:5.6,wb:106.7,cg:18.5,
-  launchRpm:3200,gripAdj:0.95,modes:['normal','sport','track'],mode:'normal'}),
- veyron_ss:Object.assign({},P1,{name:"2011 Bugatti Veyron Super Sport",mfr:"Bugatti",hp:1184,hpRpm:6400,tq:1106,tqRpm:3000,redline:6500,
+  layout:"mid",tire:"summer",weight:4342,dist:45,tireD:27.6,cda:5.4,wb:106.7,cg:18.5,
+  launchRpm:3200,gripAdj:1.05,modes:['normal','sport','track'],mode:'normal'}),
+ veyron_ss:Object.assign({},P1,{name:"2011 Bugatti Veyron Super Sport",mfr:"Bugatti",hp:1184,hpRpm:6400,tq:1106,tqRpm:3000,redline:6500,vmax:258,
   ind:"quad",disp:8.0,engSound:"w16",gears:[2.73,1.85,1.36,1.07,0.86,0.71,0.58],fd:3.4,drive:"awd",trans:"dct",
-  layout:"mid",tire:"summer",weight:4232,dist:45,tireD:27.6,cda:5.0,wb:106.7,cg:18.5,
-  launchRpm:3400,gripAdj:0.95,modes:['normal','sport','track'],mode:'normal'}),
- chiron:Object.assign({},P1,{name:"2018 Bugatti Chiron",mfr:"Bugatti",hp:1479,hpRpm:6700,tq:1180,tqRpm:2000,redline:6900,
+  layout:"mid",tire:"summer",weight:4232,dist:45,tireD:27.6,cda:4.85,wb:106.7,cg:18.5,
+  launchRpm:3400,gripAdj:1.05,modes:['normal','sport','track'],mode:'normal'}),
+ chiron:Object.assign({},P1,{name:"2018 Bugatti Chiron",mfr:"Bugatti",hp:1479,hpRpm:6700,tq:1180,tqRpm:2000,redline:6900,vmax:261,
   ind:"quad",disp:8.0,engSound:"w16",gears:[2.73,1.85,1.36,1.07,0.86,0.71,0.58],fd:3.56,drive:"awd",trans:"dct",
-  layout:"mid",tire:"summer",weight:4580,dist:44,tireD:28.3,cda:7.0,wb:106.7,cg:18.5,
-  launchRpm:3600,gripAdj:0.95,modes:['normal','sport','track'],mode:'normal'}),
+  layout:"mid",tire:"summer",weight:4580,dist:44,tireD:28.3,cda:6.8,wb:106.7,cg:18.5,
+  launchRpm:3600,gripAdj:1.10,modes:['normal','sport','track'],mode:'normal'}),
  /* Chiron Super Sport: 1,600 PS (1,578 hp) at 7,050 rpm, longtail body (+250 mm) for 440 km/h, taller
     final drive. Car and Driver measured 0-100 mph 4.1 s, 1/4 mile 9.1 s @ 161 mph, 1/2 mile @ 197 mph. */
- chiron_ss:Object.assign({},P1,{name:"2022 Bugatti Chiron Super Sport",mfr:"Bugatti",hp:1578,hpRpm:7050,tq:1180,tqRpm:2250,redline:7100,
+ chiron_ss:Object.assign({},P1,{name:"2022 Bugatti Chiron Super Sport",mfr:"Bugatti",hp:1578,hpRpm:7050,tq:1180,tqRpm:2250,redline:7100,vmax:273,
   ind:"quad",disp:8.0,engSound:"w16",gears:[2.73,1.85,1.36,1.07,0.86,0.71,0.58],fd:3.40,drive:"awd",trans:"dct",
-  layout:"mid",tire:"summer",weight:4587,dist:44,tireD:28.3,cda:5.4,wb:106.7,cg:18.5,
-  launchRpm:3600,gripAdj:0.95,modes:['normal','sport','track'],mode:'normal'}),
+  layout:"mid",tire:"summer",weight:4587,dist:44,tireD:28.3,cda:5.25,wb:106.7,cg:18.5,
+  launchRpm:3600,gripAdj:1.10,modes:['normal','sport','track'],mode:'normal'}),
  /* --- Koenigsegg --- */
  agera_rs:Object.assign({},P1,{name:"2017 Koenigsegg Agera RS",mfr:"Koenigsegg",hp:1160,hpRpm:7800,tq:944,tqRpm:4100,redline:8250,
   ind:"twin",disp:5.0,engSound:"v8f",gears:[3.36,2.14,1.56,1.21,0.97,0.79,0.65],fd:3.36,drive:"rwd",trans:"dct",
@@ -1751,7 +1781,7 @@ Object.assign(PRESETS,{
   launchRpm:4200,gripAdj:1.16,modes:['normal','sport','track'],mode:'normal'}),
  jesko:Object.assign({},P1,{name:"2023 Koenigsegg Jesko Absolut",mfr:"Koenigsegg",hp:1280,hpRpm:7800,tq:1106,tqRpm:5100,redline:8500,
   ind:"twin",disp:5.0,engSound:"v8f",gears:[3.29,2.42,1.92,1.56,1.29,1.08,0.92,0.79,0.68],fd:3.30,drive:"rwd",trans:"dct",
-  layout:"mid",tire:"summer",weight:3244,dist:44,tireD:27.6,cda:6.6,wb:105.7,cg:17,
+  layout:"mid",tire:"summer",weight:3244,dist:44,tireD:27.6,cda:5.8,wb:105.7,cg:17,
   launchRpm:4400,gripAdj:1.18,shift:0.03,modes:['normal','sport','track'],mode:'normal'}),
  /* Jesko on E85: 1,600 hp / 1,500 Nm. Koenigsegg's Racelogic-verified runs (production tyres, unprepped
     runway, 2026 launch/shift software): 0-100 km/h 2.35 s, 0-200 4.88 s, 0-300 8.30 s,
@@ -1760,7 +1790,7 @@ Object.assign(PRESETS,{
     1/2 mile @ 209 mph. Both: Absolut kerb 1,390 kg, Cd 0.278. */
  jesko_e85:Object.assign({},P1,{name:"2023 Koenigsegg Jesko Absolut E85",mfr:"Koenigsegg",hp:1600,hpRpm:7800,tq:1106,tqRpm:5100,redline:8500,
   ind:"twin",disp:5.0,engSound:"v8f",gears:[3.29,2.42,1.92,1.56,1.29,1.08,0.92,0.79,0.68],fd:3.30,drive:"rwd",trans:"dct",
-  layout:"mid",tire:"summer",weight:3244,dist:44,tireD:27.6,cda:6.6,wb:105.7,cg:17,
+  layout:"mid",tire:"summer",weight:3244,dist:44,tireD:27.6,cda:5.8,wb:105.7,cg:17,
   launchRpm:4400,gripAdj:1.30,shift:0.03,modes:['normal','sport','track'],mode:'normal'}),
  /* Regera: 1,100 hp V8 + three motors, but the combined system is rated 1,500 hp.
     Koenigsegg Direct Drive: one fixed 2.73 ratio, top speed limited to 410 km/h (255 mph).
@@ -12567,6 +12597,30 @@ function modeName(m){return (car.modeNames&&car.modeNames[m])||MODES[m].label;}
    plus a shift schedule that holds the revs higher in the sportier modes. */
 const SCHED={normal:{minUp:1900,floor:0.22},sport:{minUp:3000,floor:0.36},track:{minUp:3800,floor:0.45},
   corsa:{minUp:4200,floor:0.5},drag:{minUp:4500,floor:0.5}};
+/* Power-based shift intelligence (the drag strip game's TCU). On a heavy pedal the box doesn't use fixed shift
+   rpms: it compares the acceleration the car would have in this gear against the next one, at the rpm the engine
+   will land on after the shift (the real ratios), with the torque curve, boost and the tyres' grip limit, and shifts
+   at the crossover (or just before the limiter if the engine pulls all the way to redline). k: how much of this
+   gear's pull the next gear must match; marg: how close to redline it lets the revs get, counting the rpm the
+   engine still gains during the shift's own delay; down: the most of redline a downshift may land on; kd: the
+   kickdown decision delay per transmission; gap: hysteresis, the least time between shifts so it can't hunt. */
+const TCU={normal:{k:0.99,marg:0.02,down:0.86,kd:{auto:0.32,dct:0.16,amt:0.26,manual:0.26},gap:0.70},
+  sport:{k:1,marg:0.010,down:0.91,kd:{auto:0.20,dct:0.10,amt:0.18,manual:0.18},gap:0.42},
+  track:{k:1,marg:0.006,down:0.94,kd:{auto:0.14,dct:0.07,amt:0.14,manual:0.14},gap:0.32},
+  corsa:{k:1,marg:0.004,down:0.95,kd:{auto:0.12,dct:0.06,amt:0.12,manual:0.12},gap:0.28},
+  drag:{k:1,marg:0.004,down:0.95,kd:{auto:0.12,dct:0.06,amt:0.12,manual:0.12},gap:0.28}};
+// acceleration (m/s²) the car would have in gear g with the engine at R rpm: torque curve with the boost there is
+// now, through the gearing and driveline losses, capped by what the driven tyres can put down, over the mass plus
+// the rotating parts' inertia seen through that gear. Zero past redline (the gear can't be used there).
+function tcAcc(c,g,R,grip){if(R>c.redline)return 0;const B=boostSetup(c);let T=torqueAt(c,Math.max(R,900));
+  if(B){const na=T*B.naFrac;T=na+(T-na)*clamp((car.boost||0)/Math.max(boostSS(B,R),0.08),0,1);}
+  const ov=c.gears[g]*c.fd,F=T*1.35582*(car.pf||1)*ov*c.eff/car.r,cap=F>=grip;
+  const a=Math.min(F,grip)/(car.m+(5*(c.drive==='awd'?2:1)+c.ie*ov*ov)/(car.r*car.r));return cap?-a:a;}   // negative: traction-bound
+function shiftTime(c){return car.shiftP?car.shiftP.dur:(c.shift||0.3)*car.MD.shiftMul;}
+// how long a downshift of `steps` gears takes: a converter auto steps through clutch-to-clutch, a DCT reaches odd
+// steps on the other shaft at once but needs two swaps for even ones, an AMT/manual goes gear by gear
+function downDur(c,steps){const st=shiftTime(c),t=c.trans;
+  if(t==='dct')return st*(steps%2?1.2:2.0);if(t==='amt'||t==='manual')return st*steps*0.85;return st*(1.25+0.18*(steps-1))+0.06;}
 function setMode(m,quiet){
   const c=car.spec;car.mode=m;c.mode=m;car.MD=MODES[m]||MODES.normal;
   car.shiftP=shiftProfile(c,m);car.SP=suspProfile(Object.assign({},c,{mode:m}));
@@ -12606,10 +12660,20 @@ function gearDown(){const c=car.spec,spd=car.u*MPH_PER_MS;
 function autoPick(){const c=car.spec,w=Math.abs(car.omega)*60/(2*Math.PI);let g=0;
   for(let i=c.gears.length-1;i>=0;i--){const r=w*c.gears[i]*c.fd;if(r>=schedFloor(c,car.thr)){g=i;break;}}return g;}
 
+let DRAFT_P=null;   // the player's car, so traffic and the rival can draft it too
+/* how much of the car's drag the wake of the cars around it takes away (0..0.45) */
+function draftFor(me){if(!(me.u>12))return 0;const cp=Math.cos(me.psi),sp=Math.sin(me.psi);let k=0;
+  const chk=o=>{if(!o||o===me||o.alive===false||o.x==null||!(o.u>8)||Math.cos((o.psi||0)-me.psi)<0.9)return;
+    const dx=o.x-me.x,dz=o.z-me.z,al=dx*cp-dz*sp;if(al<-12||al>50)return;
+    const lat=-dx*sp-dz*cp,w=(me.halfWid||0.9)+(o.halfWid||0.9);if(Math.abs(lat)>w)return;
+    const over=1-Math.abs(lat)/w,gap=Math.max(0,Math.abs(al)-(me.halfLen||2.3)-(o.halfLen||2.3));
+    k+=al>0?0.38*Math.exp(-gap/9)*over:0.08*Math.exp(-gap/2.5)*over;};
+  for(const o of TRAFFIC.cars)chk(o);chk(DRAFT_P);if(RACE.on)chk(RACE.a);
+  return Math.min(0.45,k);}
 function stepCar(h){
   const c=car.spec;
   car.t=(car.t||0)+h;
-  if(car.ai)aiPedals(h);else playerPedals(h);
+  if(car.ai)aiPedals(h);else{DRAFT_P=car;playerPedals(h);}
   stepDynamics(h);
 }
 /* traffic drivers work the same pedals and steering wheel, through car.in */
@@ -12668,7 +12732,7 @@ function tcsUpdate(d){const S=tcsState(),C=tcsCfg(),h=d.h;
      gives torque back over a third of a second. So the revs flare and sag with the tyres instead of being pinned. */
   {const SH=S.srH||(S.srH=new Float32Array(64));SH[(S.srI=(S.srI||0)+1)&63]=car.srT||0;
    if(vAbs<0.5&&dir>0&&!d.shifting)S.lch=true;
-   if(S.lch&&(vAbs>15||car.thr<0.2||dir<0)){S.lch=false;S.cut=S.cmd;S.on=S.cmd>0.02;}
+   if(S.lch&&(vAbs>40||car.thr<0.2||dir<0)){S.lch=false;S.cut=S.cmd;S.on=S.cmd>0.02;}
    if(S.lch){const MD=car.MD||{},fwdK=car.spec.drive==='fwd'?1:0,gov=car.lcGo!=null&&vAbs<13;
      const tcSl=MD.tcSlip||1.4,tol=gov?Math.max(1.4,1.05+0.30*(tcSl-1.4)/0.4)*(1+fwdK):tcSl*(1+0.8*fwdK),ramp=gov?0.11+0.10*fwdK:(MD.tcRamp||0.15)*(1+1.2*fwdK);
      const se=SH[(S.srI-Math.round(0.04/h))&63],err=Math.min(4,(se-SPK*tol)/SPK);
@@ -12804,13 +12868,21 @@ function stepDynamics(h){
   const surf=car.surf,muS=surf==='asphalt'?1:surf==='gravel'?0.72:surf==='field'?0.62:surf==='water'?0.45:0.66;
   /* flat tyres (spike strips): a deflated tyre has far less grip and drags; car.flat=[fl,fr,rl,rr] */
   const fl=car.flat,nF=fl?(fl[0]?1:0)+(fl[1]?1:0):0,nR=fl?(fl[2]?1:0)+(fl[3]?1:0):0;
-  const rr=(surf==='asphalt'?0.013:surf==='gravel'?0.03:0.06)+0.045*(nF+nR);
+  const rr=crrAt(c.tire,Math.hypot(car.u,car.v))+(surf==='asphalt'?0:surf==='gravel'?0.017:0.047)+0.045*(nF+nR);   // tyre rolling resistance rises with speed; loose ground adds its own
   const mu=car.mu*muS,muF=mu*(1-0.28*nF),muR=mu*(1-0.28*nR);
 
   /* --- loads with longitudinal transfer --- */
   const m=car.m,Gm=m*G;
   const dN=(car.h/car.L)*m*car.ax;
-  const Nf=Math.max(0.15*Gm,Gm*car.ff-dN),Nr=Math.max(0.15*Gm,Gm*(1-car.ff)+dN);
+  /* --- aerodynamics: downforce (or lift) onto the axles, wake, air brake, DRS --- */
+  const AE=car.aero||(car.aero=aeroSetup(c)),q0=0.5*car.rho*(car.u*car.u+car.v*car.v);
+  car.draftN=(car.draftN||0)+1;if(car.draftN%4===0||car.draftT==null)car.draftT=draftFor(car);
+  car.draft=(car.draft||0)+(car.draftT-(car.draft||0))*Math.min(1,h/0.3);const dr=car.draft;
+  const abOn=AE.ab&&car.brk>0.55&&car.u>22&&car.state!=='R';car.abK=(car.abK||0)+((abOn?1:0)-(car.abK||0))*Math.min(1,h/(abOn?0.35:0.6));
+  car.drs=AE.drs&&car.u>22&&car.thr>0.9&&car.brk<0.05&&Math.abs(car.steer)<0.03;
+  const aDown=q0*(AE.cla*(car.drs?0.8:1)*(1-dr*0.7)+car.abK*AE.abCla),dLoad=aDown>0?aDown*0.9:aDown,abal=AE.bal-car.abK*0.15;
+  car.aDown=aDown;
+  const Nf=Math.max(0.15*Gm,Gm*car.ff-dN+dLoad*abal),Nr=Math.max(0.15*Gm,Gm*(1-car.ff)+dN+dLoad*(1-abal));
   const drive=c.drive,frontDriven=drive!=='rwd',rearDriven=drive!=='fwd';
   const Nd=drive==='rwd'?Nr:drive==='fwd'?Nf:Nf+Nr;
 
@@ -12885,16 +12957,51 @@ function stepDynamics(h){
     if(sporty&&car.state==='D'&&car.thr<car.thrPeak-0.2&&car.u>1.5){car.liftUntil=T+3.0;car.thrPeak=car.thr;}
     if(!sporty||car.state!=='D')car.liftUntil=0;
     const liftHold=car.liftUntil>T;
+    // engine-speed trend (for predicting where the revs will be when a shift completes) and the rpm the road speed
+    // alone would give in each gear: wheelspin flares the wheel rpm, and the box mustn't downshift on that
+    if(car.tPrev==null||car.tGear!==car.gear||!(car.tRate>-1e9)){car.tPrev=turb;car.tRate=0;car.tGear=car.gear;}car.tRate+=((turb-car.tPrev)/h-car.tRate)*Math.min(1,h/0.12);car.tPrev=turb;
+    const rRd=Math.abs(car.u)/car.r*30/Math.PI*c.fd,rG=g=>rRd*c.gears[g];
+    const spin=turb>rG(car.gear)*1.12+300;
+    if(car.kdTo!=null&&(car.state!=='D'||car.thr<0.7||car.shiftT>0))car.kdTo=null;
     if(car.state==='D'&&car.shiftT<=0&&since>0.35&&!cvt){
+      const TC=TCU[car.mode]||TCU.normal,red=c.redline,g0=car.gear,grip=mu*Nd*1.05;
       const up=schedUp(c,car.thr),floor=schedFloor(c,tipHold?car.thrRef:car.thr);
-      const nextUp=car.gear<n-1?turb*c.gears[car.gear+1]/c.gears[car.gear]:0;
-      if(car.gear<n-1&&car.brk<0.3&&turb>flare*0.95&&(turb>up&&!liftHold&&nextUp>=floor*0.9||turb>c.redline-250))beginShift(car.gear+1,rpm);
-      else if(car.gear>0&&turb<floor*0.8){
-        // drop as many gears as it takes to get back above the floor without over-revving
-        let g=car.gear;
-        while(g>0){const r=turb*c.gears[g-1]/c.gears[car.gear];if(r>c.redline*0.86)break;g--;if(r>=floor*0.8)break;}
-        if(g<car.gear&&wheelRpm*c.gears[g]*c.fd>car.idle*0.9)beginShift(g,rpm);
-      }
+      const rU=turb;                                 // engine speed through the driven wheels (a spinning tyre short-shifts, as in the drag game)
+      const nextUp=g0<n-1?rU*c.gears[g0+1]/c.gears[g0]:0;
+      const wot=car.thr>=0.85||(sporty&&car.thr>=0.7);
+      let goUp=false;
+      if(g0<n-1&&car.brk<0.3){
+        if(rU>red-150||turb>=red*0.995&&!spin)goUp=true;
+        else if(wot){
+          // full pedal: predict the rpm when this shift would complete, then compare acceleration in both gears
+          const lat=shiftTime(c)*0.5+0.05,rP=rU+(spin?0:Math.max(0,car.tRate)*lat);   // (a spinning tyre's flare is no guide to where the revs are going)
+          if(rP>=red*(1-TC.marg))goUp=true;
+          else if(since>=TC.gap&&rP>red*0.45){
+            const aS=tcAcc(c,g0,rP,grip),aN=Math.abs(tcAcc(c,g0+1,rP*c.gears[g0+1]/c.gears[g0],grip));
+            if(aS>0&&aN>=aS*TC.k)goUp=true;}}
+        // light/moderate pedal: the comfort schedule (early shifts, low revs), only into a gear that can still pull
+        else if(rU>up&&!liftHold&&nextUp>=floor*0.9&&turb>flare*0.95)goUp=true;}
+      if(goUp){car.kdTo=null;beginShift(g0+1,rpm);}
+      else if(g0>0){
+        let tgt=g0;
+        if(wot&&!spin&&since>=Math.max(1,2*TC.gap)){
+          // kickdown: the gear (as many steps as it takes) that gives the most acceleration without landing above
+          // the safe rpm; only worth a shift if it's clearly (12%) quicker than staying put
+          const aCur=Math.abs(tcAcc(c,g0,rU,grip));let aBest=aCur,best=g0;
+          for(let g=g0-1;g>=0;g--){const R=Math.max(rG(g),turb*c.gears[g]/c.gears[g0]);if(R>red*TC.down)break;
+            const aG=Math.abs(tcAcc(c,g,R,grip));if(aG>aBest*1.03){aBest=aG;best=g;}}
+          if(best<g0&&aBest>=aCur*1.12)tgt=best;}
+        else if(!wot||!spin&&since>1.5&&turb<Math.max(1100,car.idle*1.3)){
+          // coasting / part throttle (on a floored pedal only a real lug): drop as many gears as it takes to get back above the floor without over-revving
+          // (hysteresis: just after an upshift only a real lug pulls it back down)
+          const lim=since<TC.gap*2?floor*0.6:floor*0.8;
+          if(turb<lim&&!spin){let g=g0;
+            while(g>0){const r=Math.max(turb,rG(g0))*c.gears[g-1]/c.gears[g0];if(r>red*0.86)break;g--;if(r>=floor*0.8)break;}
+            if(g<g0&&wheelRpm*c.gears[g]*c.fd>car.idle*0.9)tgt=g;}}
+        if(tgt<g0){
+          if(wot&&tgt!==car.kdTo){car.kdTo=tgt;car.kdAt=T+((TC.kd[c.trans]!=null?TC.kd[c.trans]:TC.kd.auto));}   // the TCU's decision delay
+          if(!wot||T>=car.kdAt){beginShift(tgt,rpm,downDur(c,g0-tgt));car.kdTo=null;}}
+        else if(wot)car.kdTo=null;}
     }
     if(car.state==='M'&&car.shiftT<=0&&car.gear>0&&turb<1050&&since>0.35)beginShift(car.gear-1,rpm);   // even manual mode won't lug the engine
     if((car.state==='D'||car.state==='M')&&car.gear>0&&car.u<0.8&&car.shiftT<=0&&turb<car.idle*1.05)car.gear=0;
@@ -12910,6 +13017,10 @@ function stepDynamics(h){
       if(K.lock){const conv=c.trans==='auto';
         // the converter / clutch lets go again when the car slows to a crawl (the driver's foot goes to the clutch)
         if(turb<car.idle*(conv?1.1:1.05)){K.lock=false;K.weR=Math.max(car.idle*0.9,turb);K.t=0;K.Te0=0;}
+        /* (drag strip game) a dual-clutch or automated manual still pulling away in first re-opens its clutch when the
+           revs fall well under the launch rpm (wheelspin caught and the engine dragged down with the wheels) */
+        else if(!conv&&c.trans!=='manual'&&Math.abs(car.u)<12&&car.thr>0.6&&K.lg!=null&&(car.t||0)-K.lg<4&&turb<(car.launchRpm||3000)*0.7){
+          K.lock=false;K.weR=Math.max(900,turb);K.t=0.2;}
         else K.weR=turb;}
       if(!K.lock){rpm=K.weR;mult=1;car.lcDump=0;car.lcPrev=null;flare=Math.max(flare,K.weR);}}
   }
@@ -12929,7 +13040,7 @@ function stepDynamics(h){
   const TeCpl=Teng;
   if(inGear&&car.lcDump>0)Teng+=car.lcDump/1.35582;   // the flywheel's energy at a launch goes through the clutch whatever the ignition does: traction control can't cut it
   if(turb>c.redline*0.995)Teng=0;
-  if(c.vmax&&Teng>0){const mph=Math.abs(car.u)*2.237;Teng*=clamp((c.vmax-mph)/2.5,0,1);}   // electronic top-speed limiter                                // rev limiter (manual mode holds the gear on it)
+  if(c.vmax&&Teng>0){const mph=Math.abs(car.u)*2.237;Teng*=clamp((c.vmax+0.6-mph)/1.2,0,1);}   // electronic top-speed limiter                                // rev limiter (manual mode holds the gear on it)
   if(car.state==='R'&&turb>c.redline*0.55)Teng=Math.min(Teng,0);  // reverse is governed, like the real cars
   // idle creep through the converter, and engine braking off throttle
   if(inGear&&car.thr<0.02&&car.brk<0.05&&turb<car.idle&&!(car.cpl&&!car.cpl.lock))Teng+=c.tq*0.16*(1-turb/car.idle);
@@ -12996,15 +13107,15 @@ function stepDynamics(h){
         else{
           // then slipped to hold the engine where the driver (or the gearbox computer) wants it
           tgt=K.plain?car.idle+(Math.min(2200,1500+K.t*1500)-car.idle)*Math.min(1,car.thr*1.3):
-            man?Math.min(Math.max(lr,Math.min(c.tqRpm||lr,red*0.8)),lr+(K.t-dumpT)*4500):lr*0.95-(lr*0.95-turb)*Math.min(1,K.t/0.7);
+            man?Math.min(Math.max(lr,Math.min(c.tqRpm||lr,red*0.8)),lr+(K.t-dumpT)*4500):Math.max(lr*0.95-(lr*0.95-turb)*Math.min(1,K.t/0.7),Math.min(lr,c.tqRpm||lr)*0.75);   // a very tall gear (Regera's direct drive) slips rather than lugging the engine
           C=Math.max(0.25*K.Te0,Te+Ieng*((K.weR-tgt)*PI30)/(man?0.10:0.15)/1.35582);
           // slipping the clutch, a driver only lets it bite as hard as the tyres will take, more as the car gets going
           if(man)C=Math.min(C,K.Te0*(K.dumpK*ramp+(1.8-K.dumpK)*Math.min(1,Math.abs(car.u)/(car.tc?10:30))));}
         C=Math.min(C,Math.max(c.tq*2.2,K.Te0*2));
         if(!man&&gov){   // dual-clutch launch control: the clutch only closes as far as the torque the computer asks for
           if(K.ffCap==null){const want=1.25*ffAccel*car.m*car.r/(ov*c.eff*1.35582),have=Math.max(1,K.Te0*K.dumpK);K.ffCap=clamp(want/have,0.35,1);}
-          const ceil=Math.min(1,K.ffCap*ffRamp+(1-K.ffCap)*Math.min(1,vA/12));
-          C=Math.min(C,Math.max(K.Te0*0.3,K.Te0*ceil*1.1));}
+          const ceil=Math.min(1,K.ffCap*ffRamp+(1-K.ffCap)*Math.min(1,vA/12)),ecu=Math.min(ceil,1-((car.tcs&&car.tcs.cmd)||0));   // the traction cut opens the clutch with it
+          C=Math.min(C,Math.max(K.Te0*0.3,K.Te0*ecu*1.1));}
         // a plain pull-away: the driver keeps the revs up off idle while the clutch slips (more revs the harder he's pressing)
         if(K.plain)C=Math.min(C,Math.max(0,Te+Ieng*((K.weR-(1100+900*car.thr))*PI30)/0.1/1.35582));
         // and he feathers the throttle so the engine doesn't run away while the clutch slips
@@ -13118,7 +13229,7 @@ function stepDynamics(h){
   // front forces into the body frame
   const FbxF=FxF*cd-FyF*sd,FbyF=FxF*sd+FyF*cd;
   const sp2=car.u*car.u+car.v*car.v,spd=Math.sqrt(sp2);
-  const drag=0.5*car.rho*car.cda*sp2;
+  const drag=0.5*car.rho*sp2*(car.cda*(1+3*(sp2>4?car.v*car.v/sp2:0))*(car.drs?0.85:1)*(1-dr)+car.abK*AE.abCda);   // yaw raises the drag area; the wake lowers it
   let Fx=FbxF+FxR-(spd>0.01?drag*car.u/spd:0);
   let Fy=FbyF+FyR-(spd>0.01?drag*car.v/spd:0);
   // a flat on one side drags that side back: the car pulls toward it
@@ -13305,7 +13416,7 @@ function spawnCar(key,color){
   car.x=MAP.spawn.x;car.z=MAP.spawn.z;car.psi=MAP.spawn.psi;
   skidPool.forEach(m=>m.visible=false);smokePool.forEach(m=>m.visible=false);
   car.lastWheel=[null,null,null,null];
-  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
+  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;car.aero=null;car.abK=0;car.draft=0;car.draftT=null;car.kdTo=null;car.tPrev=null;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
   buildLightRig();
   syncCar(0);
 }
@@ -17371,6 +17482,13 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat)doAction(act);
   }
   KEYS[e.code]=true;});
+// the pause key is caught on the way down (capture phase), so nothing focused on the page can swallow it
+window.addEventListener('keydown',e=>{
+  if(capture||e.repeat||(MODE!=='drive'&&MODE!=='pause'))return;
+  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')&&e.target.offsetParent!==null)return;
+  if(CFG.kb.pause===e.code){e.preventDefault();e.stopImmediatePropagation();togglePause();}},true);
+// a browser uses Escape to leave full screen and never hands that key to the page: leaving full screen while driving pauses
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&MODE==='drive')togglePause();});
 window.addEventListener('keyup',e=>{KEYS[e.code]=false;});
 window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false;});
 function doAction(act){
@@ -17923,8 +18041,14 @@ function audioFrame(){
     if(r0>r1+50){const pk=clamp(car.thr*1.6,0,1);rpmA=r1+(r0-r1)*SP.fall(p);
       const c=SP.cut(p)*pk;if(c>0.01)cutA=SP.trim?-c:c;if(pk>0.5)loadA=Math.max(loadA,0.95*pk);}}
   // launch limiter: every spark cut drops the sound out at once and fires the unburnt charge in the exhaust
-  if(car.lcStage&&car.lcLim){const L=car.lcLim;if(car.lcCut){cutA=car.lcCut===1?0.85:2;loadA=1;}
-    if(L.n!==voice.lcN){voice.lcN=L.n;if(car.lcCut&&!BURB_CARS.has(car.key||''))voice.cutBlat(car.lcCut===1?0.3:0.42*(0.8+0.4*Math.random()),car.rpm);}}
+  /* launch limiter (drag strip game's rhythm): each cut is one "bum": the note drops out at once with the pop of the
+     unburnt charge for the first ~30% of the bounce, then the engine is heard again (overrunning, pitch falling with
+     the revs) until the spark returns. Muting the whole physical cut made it click and stutter. */
+  if(car.lcStage&&car.lcLim){const L=car.lcLim,now=performance.now()/1000;
+    if(L.n!==voice.lcN){voice.lcN=L.n;const per=voice.lcT0!=null?clamp(now-voice.lcT0,0.06,0.25):0.13;voice.lcPer=per;voice.lcT0=now;
+      if(car.lcCut&&!BURB_CARS.has(car.key||''))voice.cutBlat(car.lcCut===1?0.3:0.42*(0.8+0.4*Math.random()),car.rpm);}
+    if(car.lcCut){const age=now-(voice.lcT0||0),win=Math.min(0.045,(voice.lcPer||0.13)*0.3);
+      cutA=age<win?(car.lcCut===1?0.85:2):(car.lcCut===1?0.35:0.55);loadA=1;}}
   const b=car.boost||0;voice.update(rpmA,loadA,b,squeal,cutA,Math.abs(car.u)*MPH_PER_MS);
   if(voice.tyre){const ok=car.surf==='asphalt',sl=ok?Math.max(car.spinSpd||0,Math.max(0,slide-1.2)):0;voice.tyre(sl,ok?(car.spinKW||0)+Math.max(0,slide-1.2)*car.m*0.004:0,car.spec.tire,Math.abs(car.u)*MPH_PER_MS);}
   // blow-off: boost was up and the throttle just snapped shut (or an upshift cut it)
