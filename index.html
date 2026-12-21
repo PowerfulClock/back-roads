@@ -13184,7 +13184,9 @@ function stepDynamics(h){
   const denom=Math.max(Math.abs(vDrive),1.6);
   if(car.omegaT==null||car._omLast!==car.omega){car.omegaT=car.omega;car.phiWU=0;car.tsSlow=0;}   // set from outside (spawn, crash, teleport): tread and rim agree
   let sr=(car.omegaT*car.r-vDrive)/denom;sr=clamp(sr,-1.2,8);car.srT=sr*(dirSign||1);   // slip at the tread (see the axle windup below)
-  const fShape=s=>{const x=Math.abs(s),g=x<=SP?x/SP:Math.max(0.70,1-0.30*(x-SP)/0.90);return s<0?-g:g;};
+  // past the peak a street tyre on dry asphalt keeps ~80% of its grip fully spinning (measured μ-slip curves: 75-85%);
+  // the drag strip game's 70% is for its tyres on a prepped strip, where the rubber's bite falls away harder
+  const SLD=0.80,fShape=s=>{const x=Math.abs(s),g=x<=SP?x/SP:Math.max(SLD,1-(1-SLD)*(x-SP)/0.90);return s<0?-g:g;};
   /* Combined slip (Pacejka's Magic Formula weighting functions, the standard fit to measured tyre data): a tyre
      driving hard corners with less force, and one cornering hard drives with less. Cornering force is the pure
      curve x Gyk = 1/√(1+(8κ)²) for slip ratio κ: about 70% left at the peak of traction (κ≈0.14), but only
@@ -13232,7 +13234,7 @@ function stepDynamics(h){
       const tz={drag:0.25,track:0,summer:0,allseason:-0.02,allweather:-0.02,touring:-0.02,winter:0.02}[c.tire]||0;
       return {k:HP[0],z:Math.max(0.03,HP[1]+tz),q:HP[2]*(c.tire==='drag'?0.6:1)};})());
     const It=IW*0.7,IrR=Math.max(0.3,Irot-It),cWU=2*AX.z*Math.sqrt(AX.k*It*IrR/(It+IrR)),r=car.r;
-    const fOf=q=>q<=0?Math.max(-1,q/SP):q<=SP?q/SP:Math.max(0.70,1-0.30*(q-SP)/0.90);
+    const fOf=q=>q<=0?Math.max(-1,q/SP):q<=SP?q/SP:Math.max(SLD,1-(1-SLD)*(q-SP)/0.90);
     const slope=muX*Nd*1.4/SP/denom*r*r,nS=clamp(Math.ceil(h*slope/It/0.6),6,48),hh=h/nS;
     let om=car.omega,omT=car.omegaT,phi=car.phiWU||0,tsS=car.tsSlow||0,Fsum=0,dNs=0;const prev=om;
     for(let k=0;k<nS;k++){
