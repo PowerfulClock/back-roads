@@ -13040,6 +13040,7 @@ function stepDynamics(h){
   let disp=rpm;
   if(car.shiftT>0&&car.shiftDur>0){const k=clamp(1-car.shiftT/car.shiftDur,0,1);disp=car.shiftFrom+(rpm-car.shiftFrom)*k;if(rpm>car.shiftFrom)disp+=(rpm-car.shiftFrom)*0.3*Math.sin(Math.PI*k);}
   car.rpm+=(disp-car.rpm)*Math.min(1,h/0.04);
+  car.rpmEng=rpm;
   car.load=car.thr<0.03?0:clamp(0.25+0.75*(1-Math.pow(1-car.thr,1.7)),0,1);
   car.slipR=sr;
   // sliding speed at each axle (what lays rubber and smoke)
@@ -17707,6 +17708,33 @@ function acouFrame(dt){const ctx=AC;if(!ctx||!ctx.master)return;acouInit(ctx);if
   ACOU.bins.forEach((q,k)=>{const w=W[k],g=Math.min(0.4,w.g);set(q.g.gain,g,0.25);if(q.p&&w.g>0)set(q.p.pan,w.pan/w.g,0.3);});
   ACOU.enc+=((hits/ACOU_DIRS)-ACOU.enc)*0.15;
   if(ACOU.revG)set(ACOU.revG.gain,0.03+0.3*ACOU.enc,0.4);}
+/* ---- How a gear change sounds ----
+   Ported from the drag strip game. The physics drops the revs through each shift; this shapes what you hear:
+   fall(p) is the share of the rev drop still to come at progress p (0..1) through the shift, and
+   cut(p) how far the throttle / ignition is off.
+   - manual: the driver lifts and dips the clutch, so the throttle is shut almost the whole way, the revs
+     fall off fast and then slower (engine inertia against friction), and the power comes back in as the
+     clutch bites. You hear the engine's own off-throttle note through the gap.
+   - auto (torque converter): the converter slurs it; the power only sags and the revs ease down.
+   - dct: an ignition cut of a few hundredths and a near-instant rev drop, with the "blat" in the exhaust.
+   - amt (single clutch, e.g. Lamborghini ISR): a longer, harder cut and a sharper crack.
+   - motorcycles with a quickshifter shift like a dct; without one, like a manual. */
+function expFall(p,k){return (Math.exp(-k*p)-Math.exp(-k))/(1-Math.exp(-k));}
+const SHIFT_SND={
+  manual:{fall:p=>expFall(p,3.2),cut:p=>p<0.04?p/0.04:p<0.78?1:Math.max(0,1-(p-0.78)/0.22),bov:1,blat:0},
+  /* auto: a modern 6-10 speed at full throttle. A short torque phase (the oncoming clutch takes the load
+     and the revs hold), then the inertia phase: the ECU pulls ignition timing, the note drops away and
+     the revs fall quickly, then the torque is handed back and the engine swells into the next gear. */
+  auto:{trim:true,fall:p=>p<0.1?1-0.04*p/0.1:0.96*expFall((p-0.1)/0.9,2.6),cut:p=>p<0.1?0.6*p/0.1:p<0.72?0.6:Math.max(0,0.6*(1-(p-0.72)/0.28)),bov:0.5,blat:0},
+  dct:{fall:p=>expFall(p,6),cut:p=>p<0.03?p/0.03:p<0.3?1:Math.max(0,1-(p-0.3)/0.25),bov:0.8,blat:0.55},
+  amt:{fall:p=>expFall(p,5),cut:p=>p<0.6?1:Math.max(0,1-(p-0.6)/0.3),bov:0.8,blat:1},
+  ecvt:{fall:p=>1-p,cut:()=>0,bov:0,blat:0}};
+function shiftSnd(car){if(car&&car.bike)return (car.qs?SHIFT_SND.dct:SHIFT_SND.manual);
+  const P=SHIFT_SND[(car&&car.trans)||'auto']||SHIFT_SND.auto;
+  // the sportier the drive mode, the harder an automatic cuts the torque and the firmer the shift sounds
+  if(P===SHIFT_SND.auto){const k=({sport:1.12,track:1.25,drag:1.25,corsa:1.25})[car&&car.mode]||1;
+    if(k!==1)return {trim:true,fall:P.fall,cut:p=>Math.min(1,P.cut(p)*k),bov:P.bov,blat:0};}
+  return P;}
 function audioFrame(){
   if(!AC||!voice)return;
   const t=AC.currentTime,L=AC.listener,p=camera.position,f=new TH.Vector3();camera.getWorldDirection(f);
@@ -17719,8 +17747,20 @@ function audioFrame(){
   const squeal=car.surf==='asphalt'&&slide>1.6?Math.min(1,(slide-1.2)/6):0;
   let shifting=false;
   if((car.shiftSeq||0)!==voice.seq){voice.seq=car.shiftSeq;shifting=true;
-    if(car.shiftDir<0)voice.blip();else if(car.MD.shock>0.5&&car.thr>0.6)voice.chirp(car.MD.shock);}
-  const b=car.boost||0;voice.update(car.rpm,car.load,b,squeal,shifting,Math.abs(car.u)*MPH_PER_MS);
+    if(car.shiftDir<0)voice.blip();
+    else{const SP=shiftSnd(Object.assign({},car.spec,{mode:car.mode}));
+      if(car.MD.shock>0.5&&car.thr>0.6)voice.chirp(car.MD.shock);
+      // the ignition-cut blat of a dual-clutch / single-clutch box (cars with their own burble recordings pop instead)
+      if(SP.blat&&car.thr>0.5&&car.rpm>3000&&!BURB_CARS.has(car.key||''))voice.cutBlat(SP.blat*(0.6+0.4*Math.min(1,Math.abs(car.u)*MPH_PER_MS/70)),car.rpm);}}
+  // through an upshift: the revs fall the way this gearbox drops them (not a straight slide) and the power
+  // is cut for as long as it lasts, as in the drag strip game; how hard it cuts follows the pedal
+  let rpmA=car.rpm,cutA=shifting,loadA=car.load;
+  if(car.shiftT>0&&car.shiftDur>0&&car.shiftDir>0&&car.shiftFrom>0){
+    const SP=shiftSnd(Object.assign({},car.spec,{mode:car.mode})),p=clamp(1-car.shiftT/car.shiftDur,0,1);
+    const r0=car.shiftFrom,r1=Math.min(r0,car.rpmEng!=null?car.rpmEng:car.rpm);
+    if(r0>r1+50){const pk=clamp(car.thr*1.6,0,1);rpmA=r1+(r0-r1)*SP.fall(p);
+      const c=SP.cut(p)*pk;if(c>0.01)cutA=SP.trim?-c:c;if(pk>0.5)loadA=Math.max(loadA,0.95*pk);}}
+  const b=car.boost||0;voice.update(rpmA,loadA,b,squeal,cutA,Math.abs(car.u)*MPH_PER_MS);
   if(voice.tyre){const ok=car.surf==='asphalt',sl=ok?Math.max(car.spinSpd||0,Math.max(0,slide-1.2)):0;voice.tyre(sl,ok?(car.spinKW||0)+Math.max(0,slide-1.2)*car.m*0.004:0,car.spec.tire,Math.abs(car.u)*MPH_PER_MS);}
   // blow-off: boost was up and the throttle just snapped shut (or an upshift cut it)
   const ped=1-Math.pow(1-car.thr,1.7),B=boostSetup(car.spec),now=AC.currentTime,dt=Math.min(0.1,now-(voice.lastT||now));voice.lastT=now;
