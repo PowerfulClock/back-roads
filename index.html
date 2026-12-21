@@ -13481,6 +13481,9 @@ window.BACKROADS_DAMAGE=(a,src)=>damageCar(a,src||'external');
 function repairCar(){car.health=100;car.disabled=false;car.flat=null;if(car.burnt){car.burnt=false;if(carObj3)boomUnchar(carObj3.grp);}}
 function spawnCar(key,color){
   if(carObj3){world.remove(carObj3.grp);carObj3=null;}
+  // makeCar fills in the existing object, so wipe it first: otherwise the last car's converter spin,
+  // wheelspin, smoke, shift memory etc. carry into the new one and it starts out "spinning"
+  for(const k of Object.keys(car))delete car[k];
   makeCar(key,color);
   const p=PRESETS[key];
   carObj3=buildCar(p.body||'sedan',color,p.name);
