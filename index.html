@@ -13208,7 +13208,15 @@ function stepDynamics(h){
     }
   // brakes: ABS-limited force on both axles (60/40 split); the handbrake locks the rears
   const brakeReq=car.brk*1.05*Gm;
-  let FbF=Math.min(brakeReq*0.62,muF*Nf*0.97),FbR=Math.min(brakeReq*0.38,muR*Nr*0.97);
+  /* ABS works each tyre around its peak slip, which leaves it rolling and able to corner: in a turn the braking
+     force it allows is only what the tyre's grip has left over after the cornering force it is making (friction
+     ellipse, last step's lateral force). Brake proportioning (EBD) keeps the rear axle working less hard than the
+     front, so as weight pitches forward the rears never run out of grip first and swap ends; the car stays
+     steerable and mildly understeers under hard braking in a corner, as real ones do. */
+  const abF=muF*lsF*Nf,abR=muR*lsR*Nr,
+    capBF=0.97*Math.sqrt(Math.max(0,abF*abF-(car.fyFp||0)**2)),capBR=0.97*Math.sqrt(Math.max(0,abR*abR-(car.fyRp||0)**2));
+  let FbF=Math.min(brakeReq*0.62,capBF);
+  let FbR=Math.min(brakeReq*0.38,capBR,0.9*(abF>1?FbF/abF:1)*abR);
   const braking=car.brk>0.02;
   /* brakes against the drivetrain (brake boosting, or just gas and brake together): the driven wheels' own calipers
      clamp the axle torque. Whatever they can't hold turns the driven tyres, which push the car against the other
@@ -13304,11 +13312,28 @@ function stepDynamics(h){
   const circle=(Fx,Fy,N,mx,my)=>{const e=Math.hypot(Fx/(mx*N),Fy/(my*N));if(e>1){return[Fx/e,Fy/e];}return[Fx,Fy];};   // friction ellipse
   car.fyFp=FyF/LATK;car.fyRp=FyR/LATK;   // cornering use of each axle's grip, in traction terms (for the AWD coupling)
   [FxF,FyF]=circle(FxF,FyF,Nf,muF*lsF,muFy);[FxR,FyR]=circle(FxR,FyR,Nr,muR*lsR,muRy);
+  /* stability control's other half: when the car yaws faster than the wheel and the tyres' grip allow (or its
+     sideslip builds), the hydraulic unit brakes the outside front wheel. One-sided braking at half the track's width
+     twists the car back into line, and the braked tyre gives up cornering grip (its friction ellipse), which takes
+     away the front's turning-in force too: how every car with ESC (late-'90s on) is kept from swapping ends under
+     braking or a lift in a corner. Fades in over ~0.1 s; off with traction control off. */
+  let MzE=0,FxE=0;
+  {const vb=Math.hypot(car.u,car.v);let tgt=0;
+    if(car.tc&&!car.hand&&car.u>4&&vb>5){
+      const muL=Math.max(0.3,(muFy*Nf+muRy*Nr)/(m*G)),cap=0.92*muL*G/car.u;
+      const yrRef=clamp(car.u*Math.tan(car.steer)/car.L,-cap,cap),sY=Math.sign(car.yr)||1;
+      const over=sY*(car.yr-yrRef),bS=Math.abs(Math.atan2(car.v,car.u));
+      tgt=Math.max(clamp((over-0.06)/0.20,0,1),clamp((bS-0.08)/0.12,0,1))*sY;}
+    car.escB=(car.escB||0)+(tgt-(car.escB||0))*Math.min(1,h/0.1);
+    if(Math.abs(car.escB)>0.01&&car.u>1){
+      const No=0.6*muF*lsF*Nf,Fe=Math.abs(car.escB)*0.85*No;   // the outside front carries ~60% of the axle in a turn
+      FyF*=1-0.6*(1-Math.sqrt(Math.max(0,1-(Fe/No)**2)));      // what that tyre has left for cornering
+      MzE=-Math.sign(car.escB)*Fe*1.58/2;FxE=Fe;}}
   // front forces into the body frame
   const FbxF=FxF*cd-FyF*sd,FbyF=FxF*sd+FyF*cd;
   const sp2=car.u*car.u+car.v*car.v,spd=Math.sqrt(sp2);
   const drag=0.5*car.rho*sp2*(car.cda*(1+3*(sp2>4?car.v*car.v/sp2:0))*(car.drs?0.85:1)*(1-dr)+car.abK*AE.abCda);   // yaw raises the drag area; the wake lowers it
-  let Fx=FbxF+FxR-(spd>0.01?drag*car.u/spd:0);
+  let Fx=FbxF+FxR-FxE-(spd>0.01?drag*car.u/spd:0);
   let Fy=FbyF+FyR-(spd>0.01?drag*car.v/spd:0);
   // a flat on one side drags that side back: the car pulls toward it
   const pullL=fl?((fl[0]?1:0)+(fl[2]?1:0))-((fl[1]?1:0)+(fl[3]?1:0)):0;
@@ -13325,7 +13350,7 @@ function stepDynamics(h){
       const Ft=Math.abs(FxD),Tds=Math.abs(Tin)/Math.max(1,c.fd),dNlr=(P.rollK||0)*(drive==='fwd'?0:1)*Tds/trk;
       MzD=(-(lsd*muX*dNlr*over)*trk/2-(drive==='fwd'?0.03*Ft*over*(1+lsd):0)+car.muLR*Ft*0.5*over*trk/2*(drive==='fwd'?-1:1))*(dirSign||1);}}
   car.fxdPrev=Math.abs(FxD);
-  const Mz=car.a*FbyF-car.b*FyR+MzD+pullL*0.012*Gm*Math.min(1,Math.abs(car.u)/8)*Math.sign(car.u);
+  const Mz=car.a*FbyF-car.b*FyR+MzD+MzE+pullL*0.012*Gm*Math.min(1,Math.abs(car.u)/8)*Math.sign(car.u);
   /* at (nearly) a standstill the brakes hold the car by static friction: up to the calipers' clamp on the undriven
      axle (and on the driven one when it isn't already overpowered), and no more than those tyres can grip. If the
      driven tyres push harder than that, the car creeps forward against the brakes. */
