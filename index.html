@@ -137,6 +137,8 @@ canvas,img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none}
 #rpmFill{position:absolute;inset:0;background:var(--paper);transform-origin:left;transform:scaleX(0)}
 #rpmFill.hot{background:var(--foul)}
 .boost{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr 64px;gap:8px;align-items:center;font:500 10px var(--mono);letter-spacing:.12em;color:var(--dim)}
+.hyb #hyFill{left:0;width:100%;background:var(--go);transform-origin:left}.hyb #hyTxt{text-align:right;color:var(--paper)}.hyb #hySt{grid-column:1/3;letter-spacing:.06em}.hyb #btnHyb{justify-self:end}
+.hyb[data-s=in] #hySt{color:var(--go)}.hyb[data-s=ev] #hySt{color:#7fc4ff}
 .boost #bTxt{text-align:right;color:var(--paper);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .bbar{height:6px;background:var(--ink-2);position:relative;overflow:hidden}
 .bbar i{position:absolute;top:0;bottom:0;transform-origin:left}
@@ -513,6 +515,7 @@ html.mobile .topbtns button{padding:10px 16px}
       <div><kbd data-k="throttle">W</kbd>Accelerate · <kbd data-k="brake">S</kbd>Brake / reverse</div>
       <div><kbd data-k="left">A</kbd><kbd data-k="right">D</kbd>Steer · <kbd data-k="handbrake">Space</kbd>Handbrake</div>
       <div><kbd data-k="gearUp">X</kbd><kbd data-k="gearDown">Z</kbd>Gear up / down · <kbd data-k="driveMode">Q</kbd>Drive mode</div>
+      <div><kbd data-k="hybrid">E</kbd>Hybrids: auto / electric only / charge</div>
       <div>Launch: hold <kbd data-k="brake">S</kbd>+<kbd data-k="throttle">W</kbd> together at a stop for a moment, then let go of <kbd data-k="brake">S</kbd> (set it up when choosing a car)</div>
       <div><kbd data-k="tc">T</kbd>Traction control · <kbd data-k="camera">C</kbd>Camera · <kbd data-k="timer">G</kbd>0-60 timer</div>
       <div><kbd data-k="lookBack">B</kbd>Look behind (hold) · <kbd data-k="map">M</kbd>Map</div>
@@ -525,6 +528,7 @@ html.mobile .topbtns button{padding:10px 16px}
       <div><kbd data-p="lookBack">Right stick press</kbd>Look behind (hold)</div>
       <div><kbd data-p="gearUp">A</kbd><kbd data-p="gearDown">X</kbd>Gear up / down · <kbd data-p="handbrake">LB</kbd>Handbrake</div>
       <div><kbd data-p="driveMode">D-pad down</kbd>Drive mode · <kbd data-p="tc">D-pad left</kbd>Traction control</div>
+      <div><kbd data-p="hybrid">D-pad up</kbd>Hybrids: auto / electric only / charge</div>
       <div><kbd data-p="camera">Y</kbd>Camera</div>
       <div><kbd data-p="timer">—</kbd>0-60 timer (bind it in Settings)</div>
       <div><kbd data-p="map">View</kbd>Map · <kbd data-p="pause">Menu</kbd>Pause</div>
@@ -548,6 +552,7 @@ html.mobile .topbtns button{padding:10px 16px}
     <div class="rpm"><div class="rpmbar"><i id="rpmFill"></i></div>
       <div class="rpmline"><span><span id="rpmTxt">750</span> RPM</span><span class="chips"><span id="mode">Normal</span><span id="tc">TC</span><button id="btnT60" class="tbtn" type="button" aria-pressed="false" title="0-60 timer">0-60</button></span></div></div>
     <div class="t60" id="t60row" hidden><span class="t60l">0-60</span><span id="t60s">READY</span><span id="t60t">0.00<small> s</small></span></div>
+    <div class="boost hyb" id="hybRow" hidden><span class="bl">BATTERY</span><div class="bbar"><i id="hyFill"></i></div><span id="hyTxt">55%</span><span id="hySt">ENGINE OFF</span><button id="btnHyb" class="tbtn" type="button" title="Hybrid mode: automatic, electric only, or charge the battery">AUTO</button></div>
     <div class="boost" id="boostRow" hidden><span class="bl">BOOST</span><div class="bbar"><i id="bVac"></i><i id="bPos"></i><b></b></div><span id="bTxt">0.0 psi</span></div>
   </div>
   <div id="touchUI" aria-hidden="true">
@@ -771,6 +776,76 @@ function torqueAtRaw(c,rpm){
       const t=(rpm-u[i][0])/(u[i+1][0]-u[i][0]),s=t*t*(3-2*t);
       return u[i][1]+(u[i+1][1]-u[i][1])*s+hyb(rpm);}}
   return u[u.length-1][1]+hyb(rpm);
+}
+/* ================= HYBRIDS =================
+   Each hybrid is described by where its motor sits, because that decides how it drives and how it sounds:
+   split - a power-split eCVT: engine, generator and motor meet in a planetary gearset. The engine's speed has nothing to do
+           with road speed; the generator holds it wherever the power needed is made most efficiently. Reverse is electric.
+   axle  - the motor drives its own axle through one fixed gear, with no shaft to the engine. It pushes from a standstill,
+           keeps pushing through the engine's gear changes, and is disconnected above vOff mph.
+   crank - the motor turns with the engine and goes through the same gearbox.
+   plug: a plug-in runs its battery down first, then behaves like a regular hybrid; a regular hybrid keeps its small battery
+   around half. ev 'auto' = the car shuts the engine off by itself, 'button' = only when the driver asks. evMax mph is the
+   electric-only limit, kwh the pack, kw what the pack can deliver, chg what the engine can put back, regen what the brakes
+   can (0 on the P1, which has no regenerative braking), nm/ratio the motor torque and its reduction (ratios are estimates). */
+const HYBS=[
+  [/mkz hybrid/,{at:'split',ev:'auto',evMax:85,kwh:1.4,kw:35,motKw:88,chg:18,regen:35,ratio:9.4}],
+  [/s60 t8/,{at:'axle',plug:1,ev:'auto',evMax:78,kwh:11.6,kw:65,chg:22,regen:60,ratio:9.2,gen:1}],
+  [/regera/,{at:'crank',plug:1,ev:'auto',evMax:62,kwh:4.5,kw:520,chg:60,regen:150,ratio:2.73,gen:1}],
+  [/mclaren p1/,{at:'crank',plug:1,ev:'button',evMax:99,kwh:4.7,kw:132,chg:40,regen:0,gen:1}],
+  [/e-ray/,{at:'axle',ev:'button',evMax:45,kwh:1.9,kw:119,chg:25,regen:80,ratio:8.2,vOff:150}],
+  [/zr1x|grand sport x/,{at:'axle',ev:'button',evMax:45,kwh:1.9,kw:139,chg:30,regen:100,ratio:8.2,vOff:160}],
+  [/revuelto sv/,{at:'axle',plug:1,ev:'auto',evMax:87,kwh:7.3,kw:190,evKw:134,chg:45,regen:110,ratio:5.2,gen:1}],
+  [/revuelto/,{at:'axle',plug:1,ev:'auto',evMax:87,kwh:3.8,kw:140,evKw:134,chg:45,regen:110,ratio:5.2,gen:1}],
+  [/formula 1/,{at:'crank',inc:1,ev:'never',evMax:0,kwh:1.1,kw:120,chg:40,regen:120,ratio:1.5,gen:1}]];
+function hybOf(c){if(!c||c.bike)return null;const k=(c.name||'')+'|'+(c.trans||'')+'|'+(c.hybHp||0)+'|'+(c.ind||'')+(c.curve?'c':'');
+  if(c._hk===k)return c._hy;let H=null;
+  if(!(IND[c.ind]||{}).electric&&((c.hybHp>0&&c.hybTq>0)||c.ind==='f1hybrid')){
+    const n=(c.name||'').toLowerCase(),e=HYBS.find(q=>q[0].test(n));
+    H=Object.assign({at:'crank',ev:'button',evMax:40,kwh:1.5,kw:(c.hybHp||0)*0.7457,chg:15,regen:40,ratio:8},e?e[1]:{});
+    if(c.trans==='ecvt')H.at='split';else if(H.at==='split')H.at='crank';
+    if(H.at==='axle'&&c.curve)H.at='crank';                                   // a tuned car's curve already holds the motor
+    H.mKw=H.inc?H.kw:H.at==='split'?H.motKw||H.kw:(c.hybHp||0)*0.7457;H.nm=(c.hybTq||0)*1.35582;H.lo=H.plug?0.10:0.32;H.tgt=H.plug?0.18:0.55;
+    H.sysW=(c.sysHp||(c.hp+(c.hybHp||0)*(H.at==='split'?0.65:1)))*745.7;}
+  Object.defineProperty(c,'_hk',{value:k,writable:true,configurable:true,enumerable:false});
+  Object.defineProperty(c,'_hy',{value:H,writable:true,configurable:true,enumerable:false});return H;}
+/* the engine by itself */
+function engOnly(c){const k=c.hp+'|'+c.tq+'|'+c.mode;if(c._ek===k)return c._eo;const e=Object.assign({},c,{hybHp:0,hybTq:0,sysHp:0,sysTq:0});
+  Object.defineProperty(c,'_ek',{value:k,writable:true,configurable:true,enumerable:false});
+  Object.defineProperty(c,'_eo',{value:e,writable:true,configurable:true,enumerable:false});return e;}
+/* what turns the gearbox: the engine alone when the motor has its own axle, engine and motor together otherwise */
+function gbTorque(c,rpm){const H=hybOf(c);return torqueAt(H&&H.at==='axle'?engOnly(c):c,rpm);}
+/* an axle motor's torque at the wheels, N·m: constant from rest, then constant power, gone above its disconnect speed.
+   The battery and inverter only have to make up the system rating, so the engine's own output caps it. */
+function axleMotor(c,H,omega,engKw){const w=Math.max(Math.abs(omega),0.5),v=w*(c.tireD*0.0254)/2*2.23694;
+  const kw=Math.min(H.mKw,Math.max(0,H.sysW/1000-(engKw||0))),fade=H.vOff?Math.max(0,Math.min(1,(H.vOff-v)/2)):1;
+  return Math.min(H.nm*H.ratio,kw*1000/w)*0.86*fade;}
+/* A belt CVT floored holds its engine near peak power, but for about a decade most have stepped the ratio like gears under
+   a hard throttle (Nissan D-Step, Honda G-Design Shift, Toyota, Subaru) so the revs climb with the car instead of droning:
+   the revs build through each step, then the pulleys jump the ratio and they drop back. */
+function cvtSteps(c){return (parseInt(c.name,10)||2020)>=2013;}
+/* ---- what you can hear of the electric side ----
+   Traction motors sing at multiples of their own speed (magnet poles passing the slots) with the reduction gear a little
+   above, so the pitch follows road speed, not the engine. The inverter adds a thin high tone whenever current flows. Under
+   regeneration the same notes come back as the car slows, a shade louder and falling. In a power-split hybrid the generator
+   is a second voice on its own pitch: it spins up to crank the engine, and its speed is whatever the planetary gears leave
+   between engine speed and road speed. Below ~20 mph on the motor alone the car plays its pedestrian warning hum. */
+class HybridVoice{
+  constructor(ctx,dest){this.ctx=ctx;const t=ctx.currentTime,G=v=>{const g=ctx.createGain();g.gain.value=v;return g;};
+    this.out=G(1);this.out.connect(dest);this.m=G(0);this.m.connect(this.out);this.g=G(0);this.g.connect(this.out);this.i=G(0);this.i.connect(this.out);this.a=G(0);this.a.connect(this.out);
+    const O=(type,lv,to)=>{const o=ctx.createOscillator(),g=G(lv);o.type=type;o.frequency.value=60;o.connect(g);g.connect(to);o.start(t);return o;};
+    this.o=[O('triangle',0.55,this.m),O('sine',0.5,this.m),O('sine',0.28,this.m),O('triangle',0.6,this.g),O('sine',0.35,this.g),O('sine',0.5,this.i),O('sine',0.35,this.i),O('sine',0.6,this.a),O('sine',0.4,this.a)];}
+  /* kw: + driving, - regenerating; mRpm motor speed; gRpm generator speed and gKw what it makes; on: engine running */
+  update(q){const t=this.ctx.currentTime,s=(p,v,k)=>p.setTargetAtTime(v,t,k||0.03),o=this.o,f=Math.abs(q.mRpm||0)/60,L=Math.min(1,Math.abs(q.kw||0)/Math.max(8,q.kwMax*0.6)),rg=q.kw<0;
+    const top=x=>Math.min(9500,Math.max(20,x)),mv=Math.min(1,f/12);
+    s(o[0].frequency,top(f*8));s(o[1].frequency,top(f*24));s(o[2].frequency,top(f*17));
+    s(this.m.gain,mv*(0.012+(rg?0.115:0.085)*Math.pow(L,0.6))*(f*24>7000?0.6:1),0.05);
+    const gf=Math.abs(q.gRpm||0)/60,gl=Math.min(1,(q.gKw||0)/40);
+    s(o[3].frequency,top(gf*8));s(o[4].frequency,top(gf*18));s(this.g.gain,gf>3?0.01+0.05*Math.sqrt(gl):0,0.05);
+    s(o[5].frequency,6100+f*2);s(o[6].frequency,6100-f*2);s(this.i.gain,(Math.abs(q.kw||0)>1||gl>0.05)?0.004+0.012*L:0,0.05);
+    const v=q.mph||0,av=(!q.on&&q.ready&&v>0.3)?(v<16?1:Math.max(0,1-(v-16)/4)):0;
+    s(o[7].frequency,230+v*7);s(o[8].frequency,(230+v*7)*1.5);s(this.a.gain,0.05*av,0.08);}
+  stop(){const t=this.ctx.currentTime;this.out.gain.setTargetAtTime(0,t,0.06);setTimeout(()=>this.o.forEach(o=>{try{o.stop();}catch(e){}}),400);}
 }
 /* ================= ENGINE AUDIO ================= */
 const ENGINES={
@@ -1037,8 +1112,9 @@ class EngineVoice{
     else this.panner=ctx.createStereoPanner?ctx.createStereoPanner():null;
     if(this.panner){if(!this.is3d)this.panner.pan.value=pan;this.out.connect(this.panner);this.panner.connect(audioOut(ctx));}
     else this.out.connect(audioOut(ctx));
+    this.eg=ctx.createGain();this.eg.gain.value=1;this.eg.connect(this.out);   // the engine alone: a hybrid can shut it off while the tyres and motor go on
     this.lp=ctx.createBiquadFilter();this.lp.type='lowpass';
-    this.lp.frequency.value=900;this.lp.Q.value=0.9;this.lp.connect(this.out);
+    this.lp.frequency.value=900;this.lp.Q.value=0.9;this.lp.connect(this.eg);
     this.body=ctx.createBiquadFilter();this.body.type='peaking';
     this.body.frequency.value=150;this.body.gain.value=7;this.body.Q.value=1.1;this.body.connect(this.lp);
     this.wave=makeWave(ctx,cfg);
@@ -1056,17 +1132,17 @@ class EngineVoice{
     this.noise=ctx.createBufferSource();this.noise.buffer=this.nb;this.noise.loop=true;
     this.nf=ctx.createBiquadFilter();this.nf.type='bandpass';this.nf.frequency.value=900;this.nf.Q.value=0.7;
     this.nG=ctx.createGain();this.nG.gain.value=0;
-    this.noise.connect(this.nf);this.nf.connect(this.nG);this.nG.connect(this.out);
+    this.noise.connect(this.nf);this.nf.connect(this.nG);this.nG.connect(this.eg);
     this.whine=ctx.createOscillator();this.whine.type='sine';this.whine.frequency.value=4000;
     this.wG=ctx.createGain();this.wG.gain.value=0;
-    this.whine.connect(this.wG);this.wG.connect(this.out);
+    this.whine.connect(this.wG);this.wG.connect(this.eg);
     // --- supercharger: rotor/impeller whine locked to crank speed ---
     this.blown=(indKind==='roots'||indKind==='centri');
     this.roots=(indKind==='roots');
     this.scG=ctx.createGain();this.scG.gain.value=0;
     this.scF=ctx.createBiquadFilter();this.scF.type='bandpass';
     this.scF.frequency.value=900;this.scF.Q.value=3.2;
-    this.scF.connect(this.scG);this.scG.connect(this.out);
+    this.scF.connect(this.scG);this.scG.connect(this.eg);
     this.sc1=ctx.createOscillator();this.sc1.type=this.roots?'sawtooth':'sine';
     this.sc1G=ctx.createGain();this.sc1G.gain.value=1.0;
     this.sc1.connect(this.sc1G);this.sc1G.connect(this.scF);
@@ -1104,13 +1180,16 @@ class EngineVoice{
     this.wait=!!(pack&&!pack.ready&&!pack.dead&&!pack.failed&&!this.electric);
     this.out.gain.setTargetAtTime(this.wait?0:0.9*(cfg.vol||1),t,0.05);
     this.pack=pack;
-    this.smp=(pack&&pack.ready&&!this.electric)?(pack.grain?new GrainEngine(ctx,pack,this.out):new SampleEngine(ctx,pack,this.out)):null;
+    this.smp=(pack&&pack.ready&&!this.electric)?(pack.grain?new GrainEngine(ctx,pack,this.eg):new SampleEngine(ctx,pack,this.eg)):null;
   }
+  /* a hybrid's electric side, and its engine starting and stopping: below idle speed it is only being cranked, so it fades */
+  hybrid(rpm,q){if(this.dead||this.electric)return;if(!this.hv)this.hv=new HybridVoice(this.ctx,this.out);
+    const k=Math.max(0,Math.min(1,(rpm-260)/520));this.eg.gain.setTargetAtTime(k*k*(3-2*k),this.ctx.currentTime,0.03);this.hv.update(q);}
   update(rpm,load,boost,slipAmt,shifting,mph){
     if(this.dead)return;
     // the car's recording finished downloading after this voice started: switch over to it now instead of
     // playing the synthesized stand-in for the rest of the run
-    if(!this.smp&&!this.electric&&this.pack&&this.pack.ready)this.smp=this.pack.grain?new GrainEngine(this.ctx,this.pack,this.out):new SampleEngine(this.ctx,this.pack,this.out);
+    if(!this.smp&&!this.electric&&this.pack&&this.pack.ready)this.smp=this.pack.grain?new GrainEngine(this.ctx,this.pack,this.eg):new SampleEngine(this.ctx,this.pack,this.eg);
     const ctx=this.ctx,t=ctx.currentTime,cfg=this.cfg;
     if(this.wait&&(this.smp||!this.pack||this.pack.dead||this.pack.failed)){this.wait=false;this.out.gain.setTargetAtTime(0.9*(cfg.vol||1),t,0.05);}
     if(this.electric){
@@ -1325,6 +1404,7 @@ class EngineVoice{
   }
   stop(){
     if(this.dead)return;this.dead=true;
+    if(this.hv)this.hv.stop();
     if(this.smp)this.smp.stop();
     const t=this.ctx.currentTime;
     this.out.gain.setTargetAtTime(0,t,0.12);
@@ -14664,7 +14744,7 @@ const TCU={normal:{k:0.99,marg:0.02,down:0.86,kd:{auto:0.32,dct:0.16,amt:0.26,ma
 // acceleration (m/s²) the car would have in gear g with the engine at R rpm: torque curve with the boost there is
 // now, through the gearing and driveline losses, capped by what the driven tyres can put down, over the mass plus
 // the rotating parts' inertia seen through that gear. Zero past redline (the gear can't be used there).
-function tcAcc(c,g,R,grip){if(R>c.redline)return 0;const B=boostSetup(c);let T=torqueAt(c,Math.max(R,900));
+function tcAcc(c,g,R,grip){if(R>c.redline)return 0;const B=boostSetup(c);let T=gbTorque(c,Math.max(R,900));
   if(B){const na=T*B.naFrac;T=na+(T-na)*clamp((car.boost||0)/Math.max(boostSS(B,R),0.08),0,1);}
   const ov=c.gears[g]*c.fd,F=T*1.35582*(car.pf||1)*ov*c.eff/car.r,cap=F>=grip;
   const a=Math.min(F,grip)/(car.m+(5*(c.drive==='awd'?2:1)+c.ie*ov*ov)/(car.r*car.r));return cap?-a:a;}   // negative: traction-bound
@@ -14914,6 +14994,85 @@ function playerPedals(h){
   if(!want&&TOUCH.on&&MODE==='drive'&&!document.hidden){const a=-TOUCH.steer;want=Math.sign(a)*Math.pow(Math.abs(a),1.25);rate=4.2;}
   car.steer+=clamp(want*lock-car.steer,-rate*h,rate*h);
 }
+/* ---- hybrid control computer (one per car, in car.hy) ----
+   Decides when the engine runs, shares the work between engine and motor, and keeps the battery's books. On battery the
+   engine is off (0 rpm); it is cranked by the generator when you ask for more than the battery can give, go past the
+   electric speed limit, pick a sporty mode, or the charge gets low, and shut off again once it isn't needed. */
+const HYM={auto:'AUTO',ev:'EV',hold:'CHARGE'};
+function hybCtl(h,c,inGear){
+  const H=hybOf(c);if(!H){car.hy=null;return null;}
+  const S=car.hy&&car.hy.H===H?car.hy:(car.hy={H,soc:H.plug?1:0.55,on:H.ev!=='auto',st:H.ev==='auto'?0:1,onT:9,offT:9,kw:0,gkw:0,chg:0,mode:'auto',rpmE:0,pe:0,mR:0,gR:0});
+  const mph=Math.abs(car.u)*MPH_PER_MS,p=1-Math.pow(1-car.thr,1.7),evK=H.evKw||Math.min(H.kw,H.mKw);
+  const can=H.ev!=='never'&&mph<H.evMax*(S.on?0.94:1)&&S.soc>H.lo+(S.on?(H.plug?0.06:0.10):0.02);
+  const need=p*Math.min(H.sysW/1000,car.m*G*0.45*Math.max(2,Math.abs(car.u))/1000+6);S.need=need;   // power the pedal asks for, kW
+  S.kick=p>0.9?(S.kick||0)+h:0;   // floored and held, not just a tap
+  let want;
+  if(car.disabled)want=false;
+  else if(car.lcStage||(car.lcGo!=null&&(car.t||0)-car.lcGo<4)||!inGear&&car.thr>0.08)want=true;
+  else if(S.mode==='ev')want=!can;   // stays electric whatever the pedal does (a keyboard is always flat out), up to the speed or charge limit
+  else if(S.mode==='hold')want=S.soc<0.82||need>8;
+  else if(H.ev!=='auto'||car.mode!=='normal')want=true;
+  else{const rich=S.soc>H.tgt;   // plenty of charge: a plug-in stays electric much longer than a regular hybrid
+    want=!can||S.kick>0.25||need>evK*(rich&&H.plug?0.95:S.on?0.35:0.62)||(S.on&&!H.plug&&S.soc<H.tgt-0.02&&mph>3);}
+  if(want&&!S.on){S.on=true;S.onT=0;
+    if(S.mode==='ev'&&H.ev==='button'){S.mode='auto';if(car===PLAYER)toast('Engine on: '+(S.soc<=H.lo+0.02?'battery low':mph>=H.evMax?'over '+H.evMax+' mph':'needed'));}}
+  else if(!want&&S.on&&S.onT>(S.mode==='ev'?0.3:2.5)){S.on=false;S.offT=0;}
+  S.onT+=h;S.offT+=h;S.st=clamp(S.st+(S.on?h/0.38:-h/0.30),0,1);   // cranked up to speed in about a third of a second
+  S.run=S.on&&S.st>=1&&!car.disabled;S.avail=car.disabled?0:clamp((S.soc-H.lo+(H.plug?0:0.02))/0.03,0,1);S.kw=S.gkw=S.chg=0;
+  // with the battery being topped up, the motor only helps when the pedal really asks; at a cruise the engine does the work
+  if(S.soc<H.tgt-0.03)S.fill=true;else if(S.soc>H.tgt+0.03)S.fill=false;
+  S.assist=S.run&&(S.fill||S.mode==='hold')?clamp((p-0.35)/0.35,0,1):1;
+  return S;}
+/* torque at the driven wheels from the electric side (and, for a power-split, from the whole powertrain), N·m */
+function hybWheels(h,c,S,Tdrive,pedal,rpm,dir,inGear,limp){
+  const H=S.H,w=Math.max(Math.abs(car.omega),0.5),v=Math.abs(car.u),k=pedal*(limp||0);let T=Tdrive,mot=0;
+  const eO=engOnly(c),eMax=torqueAt(eO,(c.hpRpm||6000)*0.92)*(c.hpRpm||6000)*0.92/7121;   // engine's best, kW
+  const soft=S.fill||S.mode==='hold'?1:0;
+  if(H.at==='split'){
+    const lowR=c.gears[0]*c.fd*c.eff,vP=Math.max(w,0.6/car.r);let peN=0;
+    const Tm=Math.min(H.nm*lowR,(dir<0?H.kw:c.hybHp*0.7457)*1000*c.eff/vP);
+    if(dir<0){mot=k*Tm*0.6*S.avail;T=-mot;S.bat=mot*w/1000/0.9;}                                      // reverse is the motor alone
+    else{
+      if(S.run){const re=Math.max(1000,S.rpmE),pE=torqueAt(eO,re)*1.35582*re*Math.PI/30*(car.pf||1);
+        const Te=Math.min(pE*c.eff/vP,torqueAt(eO,re)*1.35582*0.72*lowR),full=Math.min(Te+Tm*Math.max(S.avail,0.35),H.sysW*c.eff/vP);T=k*full;
+        const chg=soft*(k<0.8?1:0)*Math.min(H.chg,eMax*0.25)*clamp((0.8-S.soc)/0.1,0,1);S.chg=chg;
+        peN=clamp(T*w/1000/c.eff+chg-(soft?0:k*k*H.kw*0.5),7,eMax);              // engine carries the demand (and the charging), battery fills in
+        const got=Math.min(peN,pE/1000);S.pe=got;S.gkw=got*0.45;mot=Math.max(0,T*w/1000-(got-chg)*0.55*c.eff)*1000/w;
+        S.bat=clamp(T*w/1000/c.eff-got,-H.chg,H.kw);}
+      else{T=mot=k*Math.min(H.nm*lowR,H.kw*1000*0.9/w)*S.avail;S.bat=T*w/1000/0.9;}
+      if(!inGear){T=mot=0;}
+      if(car.thr<0.02&&car.brk<0.05&&v<2.2&&inGear&&!car.disabled)T+=car.m*0.35*car.r*(1-v/2.2);}  // creep
+    // engine speed belongs to the power being made, not to the road: low and lazy at a cruise, near its peak when floored
+    const cr=(c.hpRpm||6000)*0.92,tgt=!S.on?0:S.st<1?1050:Math.max(!inGear?1050+car.thr*3200:1150,1150+(cr-1150)*Math.pow(clamp(peN/eMax,0,1),0.85),(mph=>mph>H.evMax?1500:0)(v*MPH_PER_MS));
+    S.rpmE+=(tgt-S.rpmE)*Math.min(1,h/(S.st<1?0.14:tgt>S.rpmE?0.27:0.55));if(!S.on&&S.rpmE<30)S.rpmE=0;
+  }else if(H.at==='axle'){
+    const eKw=S.run?torqueAt(eO,rpm)*rpm/7121:0;
+    if(inGear){mot=k*axleMotor(c,H,w,eKw)*S.avail*S.assist;if(!S.on)mot=Math.min(mot,(H.evKw||H.kw)*930/w);T+=dir*mot;}
+  }else mot=S.crk?S.crk*1000/w:0;
+  let kw=Math.min(mot*w/1000,H.mKw);
+  if(H.at!=='split')S.bat=kw/0.9;
+  /* slowing down: the motor becomes a generator, on the brake pedal and gently whenever you lift. A full battery can't take
+     any more, and below walking pace there's nothing left to harvest, so the friction brakes finish the stop. */
+  if(H.regen>0&&!car.disabled&&car.surf&&v>1&&(car.brk>0.02||car.thr<0.03)&&!(H.vOff&&v*MPH_PER_MS>H.vOff)){
+    const lift=H.at==='split'?0.45:S.on?0.2:0.4,room=clamp((1-S.soc)/0.02,0,1);
+    const Pg=Math.min(H.regen,(car.brk*1.05*G+(car.thr<0.03?lift:0))*car.m*v*0.8/1000)*clamp((v-1)/2.5,0,1)*room;
+    if(Pg>0.2){kw=-Pg;S.bat=-Pg*0.9;if(H.at!=='crank'&&inGear&&car.thr<0.03&&car.brk<0.02&&(H.at==='split'||S.on))T-=Math.sign(car.u)*lift*car.m*car.r*clamp((v-1)/2.5,0,1);}}
+  if(H.at!=='split'&&S.run&&soft&&dir>=0&&k<0.7&&kw>=0&&kw<H.mKw*0.2&&(H.gen||v>2)&&S.soc<0.85){   // the engine works a little harder and stores the difference
+    S.chg=H.chg*(v>2?1:0.35)*(1-k/0.7*0.6)*(S.mode==='hold'?1:clamp((H.tgt+0.03-S.soc)/0.05,0.35,1));S.bat=kw/0.9-S.chg*0.9;if(H.gen)S.gkw=S.chg;else kw=-S.chg;}
+  if(H.inc&&S.run&&pedal>0.5)S.bat-=40;                                          // the F1 turbo's own generator (MGU-H) feeds the pack on the straights
+  S.kw=kw;S.soc=clamp(S.soc-((S.bat||0)+0.35)*h/3600/H.kwh,H.lo*0.8,1);
+  const wr=Math.abs(car.omega)*60/(2*Math.PI);S.mR=H.at==='crank'&&!H.inc?wr*(car.ovNow||3):H.inc?rpm*3:wr*H.ratio;S.gR=H.at==='split'?3.6*S.rpmE-2.6*wr*4.9:0;
+  return T;}
+function hybCycle(){const S=car.hy;if(!S){toast('Not a hybrid');return;}if(S.H.ev==='never'){toast('No electric mode');return;}
+  const L=['auto','ev','hold'],n=L[(L.indexOf(S.mode)+1)%3];
+  if(n==='ev'&&S.soc<S.H.lo+0.06){S.mode='hold';toast('Battery too low for EV: charging');return;}
+  if(n==='ev'&&Math.abs(car.u)*MPH_PER_MS>S.H.evMax){S.mode='hold';toast('EV only under '+S.H.evMax+' mph: charging');return;}
+  S.mode=n;toast(n==='ev'?'EV: electric only, up to '+S.H.evMax+' mph':n==='hold'?'Charge: engine refills the battery':'Hybrid: automatic');}
+function hybHud(){const S=car.hy,row=$('hybRow');if(row.hidden!==!S)row.hidden=!S;if(!S)return;
+  const kw=S.bat||0,st=S.kw<-0.5&&car.thr<0.03?'REGEN':!S.on?(S.kw>0.5?'ELECTRIC':'ENGINE OFF'):kw<-0.8?'CHARGING':S.kw>1?'ENGINE + MOTOR':'ENGINE';
+  $('hyFill').style.transform='scaleX('+S.soc.toFixed(3)+')';row.dataset.s=st[0]==='R'||st[0]==='C'?'in':st==='ELECTRIC'?'ev':'';
+  $('hyTxt').textContent=Math.round(S.soc*100)+'%';$('hySt').textContent=st+(Math.abs(S.kw)>0.8||Math.abs(kw)>0.8?' '+Math.round(Math.abs(st==='CHARGING'?kw:S.kw))+' kW':'');
+  const b=$('btnHyb');if(b.textContent!==HYM[S.mode])b.textContent=HYM[S.mode];}
 function stepDynamics(h){
   const c=car.spec;
   /* --- surface --- */
@@ -14944,8 +15103,20 @@ function stepDynamics(h){
   // a CVT (or a hybrid's eCVT) has no fixed gears: its ratio slides between the two limits to hold the engine where
   // the throttle asks (near peak power when floored)
   const cvt=c.trans==='cvt'||c.trans==='ecvt';
-  if(cvt&&car.state!=='R'){const G0=c.gears[0],G1=c.gears[c.gears.length-1],rpmT=car.idle+((c.hpRpm||5500)*0.95-car.idle)*Math.pow(car.thr,0.8);
-    const want=clamp(rpmT*2*Math.PI/60/Math.max(Math.abs(car.omega),0.1)/c.fd,G1,G0);if(car.cvtR==null)car.cvtR=G0;car.cvtR+=(want-car.cvtR)*Math.min(1,h/0.3);car.gear=0;}
+  const HS=hybCtl(h,c,inGear),HX=HS&&HS.H,engRun=!HS||HS.run;
+  if(cvt&&car.state!=='R'){
+    /* belt CVT: the computer picks an engine speed for the pedal (about 1,500 rpm at a cruise, near peak power floored) and
+       slides the pulleys to hold it. The pulleys can only move so fast, so the revs lead the speed: the rubber band. Under a
+       hard throttle newer ones step the ratio like gears. Off the gas they run tall, but keep the engine above ~1,250. */
+    const G0=c.gears[0],G1=c.gears[c.gears.length-1],wA=Math.max(Math.abs(car.omega),0.1)*c.fd*30/Math.PI,pk=(c.hpRpm||5500)*(car.mode==='normal'?0.94:0.98);
+    let rt=car.thr<0.03?Math.max(1250,car.brk>0.1?1500:1250):1250+(pk-1250)*Math.pow(car.thr,1.55)+(car.mode!=='normal'?500*(1-car.thr):0);
+    if(car.cvtR==null){car.cvtR=G0;car.cvtN=car.idle;}
+    if(car.cvtN==null)car.cvtN=car.idle;
+    if(car.thr>0.65&&cvtSteps(c)&&wA*G0>rt){const top=rt*1.03,q=car.cvtS||(car.cvtS={d:false});
+      if(car.cvtN>=top-15)q.d=true;else if(car.cvtN<=rt*0.84)q.d=false;
+      car.cvtN+=q.d?-6000*h:Math.max(260,1500*Math.min(1,6/Math.max(6,Math.abs(car.u))))*h*(car.cvtN<rt*0.84?2:1);car.cvtN=Math.min(car.cvtN,top);}
+    else{car.cvtS=null;car.cvtN+=clamp(rt-car.cvtN,-1800*h,2600*h);}
+    car.cvtR=clamp(car.cvtN/wA,G1,G0);car.gear=0;}
   const ov=car.state==='R'?car.revRatio*c.fd:cvt?car.cvtR*c.fd:c.gears[car.gear]*c.fd;
   const wheelRpm=Math.abs(car.omega)*60/(2*Math.PI);
   const turb=inGear?wheelRpm*ov:0;
@@ -15062,7 +15233,7 @@ function stepDynamics(h){
        moves with (engine torque - what the converter or clutch takes from it) / its inertia, so the revs carry over,
        flare with wheelspin and get dragged down when the clutch bites. Locked (converter coupled / clutch home) it
        simply turns with the wheels, as before. */
-    const cplCan=(car.state==='D'||car.state==='M')&&car.gear===0&&!cvt&&!(IND[c.ind]||{}).electric&&!c.bike;
+    const cplCan=(car.state==='D'||car.state==='M')&&car.gear===0&&!cvt&&!(IND[c.ind]||{}).electric&&!c.bike&&engRun;
     if(!cplCan){car.cpl=null;}
     else{if(!car.cpl)car.cpl={weR:Math.max(car.idle,turb>car.idle*1.05?turb:rpm),lock:turb>car.idle*1.05,t:0,Te0:0,dumpK:1,plain:true};
       const K=car.cpl;
@@ -15080,12 +15251,21 @@ function stepDynamics(h){
   const evCar=!!(IND[c.ind]||{}).electric,tcsS=(!evCar&&car.tcs)?car.tcs:null;
   const pedal=(1-Math.pow(1-car.thr,1.7))*(tcsS?1-tcsS.thr:1);   // TCS closes the throttle (and the boost follows)
   const limp=car.disabled?0:(car.health<25?0.65:1);   // a badly damaged car loses power; a wrecked one won't drive
-  let tqNow=torqueAt(c,rpm)*pedal;const B=boostSetup(c);
-  if(B){if(!(car.boost>=0))car.boost=0;const ss=boostSS(B,rpm),tgt=pedal*ss*(inGear?1:0.18);   // free-revving in neutral makes little boost
+  const cE=HS?engOnly(c):c;let tqNow=torqueAt(cE,rpm)*pedal;const B=boostSetup(c);
+  if(B){if(!(car.boost>=0))car.boost=0;const ss=boostSS(B,rpm),tgt=engRun?pedal*ss*(inGear?1:0.18):0;   // free-revving in neutral makes little boost
     if(tgt>car.boost){const low=1-clamp(rpm/B.rFull,0,1),tau=B.tau*(1+2.0*low)/(0.35+0.65*pedal);car.boost+=(tgt-car.boost)*Math.min(1,h/tau);}
     else car.boost+=(tgt-car.boost)*Math.min(1,h/(pedal<0.15?0.10:0.22));
-    const full=torqueAt(c,rpm),na=full*B.naFrac;tqNow=na*pedal+(full-na)*Math.min(pedal,car.boost/Math.max(ss,0.08));
+    const full=torqueAt(cE,rpm),na=full*B.naFrac;tqNow=na*pedal+(full-na)*Math.min(pedal,car.boost/Math.max(ss,0.08));
     car.boostPsi=B.psi*car.boost-10*(1-pedal)*(1-car.boost);}   // gauge: boost above zero, manifold vacuum below
+  if(HS){if(!engRun)tqNow=0;HS.crk=0;
+    if(HX.at==='crank'){   // the motor shares the engine's shaft (or, with the engine off, drives the gearbox alone)
+      if(!HS.on&&inGear)mult=1;
+      if(HX.inc){const ers=HX.kw*clamp((pedal-0.6)/0.4,0,1);if(HS.run&&HS.avail<1)tqNow=Math.max(0,tqNow-(1-HS.avail)*ers*7121/Math.max(7000,rpm));HS.crk=ers*HS.avail;}   // its battery power is part of the rated output and only used near full throttle
+      else{const nM=HS.run?rpm:Math.max(turb,1);let tm=Math.min(c.hybTq,5252*c.hybHp/nM);
+        if(HS.run){if(c.sysTq)tm=Math.min(tm,Math.max(0,c.sysTq-torqueAt(cE,rpm)));tm=Math.min(tm,Math.max(0,5252*HX.sysW/745.7/nM-torqueAt(cE,rpm)));}
+        else tm=Math.min(tm,(HX.evKw||HX.kw)*7121/nM);
+        tm*=pedal*HS.avail*HS.assist*(inGear?1:0);tqNow+=tm;HS.crk=tm*nM/7121;}}}
+  car.ovNow=ov;
   let Teng=inGear?tqNow*car.MD.powerMul*limp:0;
   const TengPre=Teng/Math.max(0.05,tcsS?1-tcsS.thr:1);
   if(tcsS&&Teng>0)Teng*=1-tcsS.fast;                               // TCS spark retard / fuel cut
@@ -15119,7 +15299,7 @@ function stepDynamics(h){
     const ffAccel=G*mu0*wt/Math.max(0.3,1-dr*mu0*car.h/car.L),ffK0=Math.min(1,Math.max(0.3,1-dr*mu0*car.h/car.L)),ffRamp=ffK0+(1-ffK0)*Math.min(1,tl/0.3);
     if(conv){
       // torque converter: the impeller absorbs (rpm/K)^2, the turbine multiplies it, both fading toward coupling
-      const Kc=car.stallRpm/Math.sqrt(Math.max(30,torqueAt(c,car.stallRpm)*car.pf)),SRr=clamp(turb/Math.max(1,K.weR),0,1);
+      const Kc=car.stallRpm/Math.sqrt(Math.max(30,gbTorque(c,car.stallRpm)*car.pf)),SRr=clamp(turb/Math.max(1,K.weR),0,1);
       const cap=SRr<0.7?1:Math.max(0,1-Math.pow((SRr-0.7)/0.3,2)),TRr=c.stall-(c.stall-1)*Math.min(1,SRr/0.85);
       const convClutch=K.gov&&(c.gears.length>=8||lcStyle(c)==='hard'),kc=convClutch&&gov?Math.min(1,tl/0.2):1;   // the gearbox clutch closing
       Tl=Math.pow(K.weR/Kc,2)*cap*kc;Tg=Tl*TRr;
@@ -15149,7 +15329,7 @@ function stepDynamics(h){
       else if(atRest){K.t=0;K.Te0=0;
         if(!man&&car.brk<0.05){Tl=Tg=c.tq*0.12*clamp(1-turb/car.idle,0,1);}}   // a dual-clutch creeps a little with the brake off
       else{
-        if(!K.Te0){K.plain=car.lcGo==null;K.ffCap=null;K.Te0=Math.max(40,torqueAt(c,Math.max(K.weR,1500))*car.pf);
+        if(!K.Te0){K.plain=car.lcGo==null;K.ffCap=null;K.Te0=Math.max(40,gbTorque(c,Math.max(K.weR,1500))*car.pf);
           // how hard to let it bite: a good driver drops it harder when the tyres have grip to spare
           const mu0=car.mu,wt=c.drive==='rwd'?1-car.ff:c.drive==='fwd'?car.ff:1,dir=c.drive==='fwd'?-1:c.drive==='rwd'?1:0;
           const aT=G*mu0*wt/Math.max(0.3,1-dir*mu0*car.h/car.L),aE=K.Te0*1.35582*c.gears[0]*c.fd*c.eff/car.r/car.m;
@@ -15182,9 +15362,8 @@ function stepDynamics(h){
     rpm=K.weR;
     Tdrive=dirSign*Tg*1.35582*ov*c.eff*hold;}
   car.cplSlip=cplSlip;
-  // a hybrid's electric motor adds its own torque at the wheels, through a fixed reduction, power-limited
-  if(c.hybHp&&c.trans==='ecvt'&&dirSign>0&&!car.disabled)Tdrive+=pedal*Math.min(c.hybTq*1.35582*c.fd*0.45,c.hybHp*745.7*0.8/Math.max(Math.abs(car.omega),1));
-  const TdrivePre=cplSlip?Tdrive/Math.max(0.05,(1-(tcsS?tcsS.fast:0))*(tcsS?1-tcsS.thr:1)):dirSign*Math.max(0,TengPre)*1.35582*car.pf*mult*ov*c.eff*hold;
+  const T0hy=Tdrive;if(HS)Tdrive=hybWheels(h,c,HS,Tdrive,pedal*(tcsS?1-tcsS.fast:1),rpm,dirSign,inGear,limp);
+  const TdrivePre=HX&&HX.at==='split'?Tdrive/Math.max(0.05,tcsS?(1-tcsS.fast)*(1-tcsS.thr):1):(HS?(Tdrive-T0hy)/Math.max(0.05,tcsS?(1-tcsS.fast)*(1-tcsS.thr):1):0)+(cplSlip?Tdrive/Math.max(0.05,(1-(tcsS?tcsS.fast:0))*(tcsS?1-tcsS.thr:1)):dirSign*Math.max(0,TengPre)*1.35582*car.pf*mult*ov*c.eff*hold);
 
   /* --- body-frame velocities at each axle --- */
   /* (drag strip game) torque steer: unequal half-shafts tug a front-driver's wheels under power, near the grip limit */
@@ -15197,7 +15376,7 @@ function stepDynamics(h){
   /* --- longitudinal: drag-sim slip-ratio model on the driven axle --- */
   const SP=0.14;
   const vDrive=drive==='fwd'?fwx:vrx;     // road speed along the driven wheels
-  const IW=5.0*(drive==='awd'?2:1),Irot=IW+(inGear?c.ie*ov*ov*(cplSlip?(c.trans==='auto'?0.25:0.12):turb<car.idle+(flareTop(c)-car.idle)*Math.pow(car.thr,0.7)?0.4:1):0);
+  const IW=5.0*(drive==='awd'?2:1),Irot=IW+(inGear?(HX&&HX.at==='split'||!engRun?0.15:1)*c.ie*ov*ov*(cplSlip?(c.trans==='auto'?0.25:0.12):turb<car.idle+(flareTop(c)-car.idle)*Math.pow(car.thr,0.7)?0.4:1):0);
   const denom=Math.max(Math.abs(vDrive),1.6);
   if(car.omegaT==null||car._omLast!==car.omega){car.omegaT=car.omega;car.phiWU=0;car.tsSlow=0;}   // set from outside (spawn, crash, teleport): tread and rim agree
   let sr=(car.omegaT*car.r-vDrive)/denom;sr=clamp(sr,-1.2,8);car.srT=sr*(dirSign||1);   // slip at the tread (see the axle windup below)
@@ -15328,11 +15507,14 @@ function stepDynamics(h){
   car.psi+=car.yr*h;
 
   /* --- outputs for HUD, audio, smoke --- */
-  let disp=rpm;
+  let disp=rpm;const hyOff=HS&&HX.at!=='split'&&HS.st<1;
   if(car.shiftT>0&&car.shiftDur>0){const k=clamp(1-car.shiftT/car.shiftDur,0,1);disp=car.shiftFrom+(rpm-car.shiftFrom)*k;if(rpm>car.shiftFrom)disp+=(rpm-car.shiftFrom)*0.3*Math.sin(Math.PI*k);}
-  car.rpm+=(disp-car.rpm)*Math.min(1,h/(car.lcCut||(car.lcLim&&car.lcStage)?0.006:0.04));   // a limiter's bounce is too quick to smooth over
+  if(HS&&HX.at==='split')disp=HS.rpmE;else if(hyOff)disp=HS.on?1100*HS.st:0;
+  car.rpm+=(disp-car.rpm)*Math.min(1,h/(hyOff?0.12:car.lcCut||(car.lcLim&&car.lcStage)?0.006:0.04));   // a limiter's bounce is too quick to smooth over
   car.rpmEng=rpm;
   car.load=car.thr<0.03?0:clamp(0.25+0.75*(1-Math.pow(1-car.thr,1.7)),0,1);
+  if(HS){if(HX.at==='split')car.load=HS.run&&inGear?clamp(0.2+0.8*HS.pe/Math.max(20,c.hp*0.7),0,1):HS.run?car.load:0;
+    else if(!HS.run)car.load=0;else if(HS.chg>1)car.load=Math.max(car.load,0.35);}   // charging works the engine harder than the pedal says
   car.slipR=sr;
   // sliding speed at each axle (what lays rubber and smoke)
   const longSlide=Math.max(0,Math.abs(sr)-SP*1.35)*denom;
@@ -15468,7 +15650,7 @@ function spawnCar(key,color){
   car.x=MAP.spawn.x;car.z=MAP.spawn.z;car.psi=MAP.spawn.psi;
   skidPool.forEach(m=>m.visible=false);smokePool.forEach(m=>m.visible=false);
   car.lastWheel=[null,null,null,null];
-  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;car.aero=null;car.abK=0;car.draft=0;car.draftT=null;car.kdTo=null;car.tPrev=null;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
+  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.cvtN=null;car.hy=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;car.aero=null;car.abK=0;car.draft=0;car.draftT=null;car.kdTo=null;car.tPrev=null;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
   buildLightRig();
   syncCar(0);
 }
@@ -16562,7 +16744,7 @@ function trAudio(){
     if(v.is3d&&P){if(P.positionX){P.positionX.setTargetAtTime(a.x,t,0.03);P.positionY.setTargetAtTime(0.6,t,0.03);P.positionZ.setTargetAtTime(a.z,t,0.03);}else if(P.setPosition)P.setPosition(a.x,0.6,a.z);}
     let sh=false;if((a.shiftSeq||0)!==e.seq){e.seq=a.shiftSeq;sh=true;if(a.shiftDir<0&&v.blip)v.blip();}
     const rpm=a.sim==='phys'?a.rpm:Math.max(800,a.vk*95);
-    try{v.update(rpm,a.sim==='phys'?a.load:(a.ad>0?0.5:0),a.boost||0,0,sh,Math.abs(a.u)*MPH_PER_MS);}catch(x){}});
+    try{v.update(rpm,a.sim==='phys'?a.load:(a.ad>0?0.5:0),a.boost||0,0,sh,Math.abs(a.u)*MPH_PER_MS);if(a.sim==='phys'&&a.hy)v.hybrid(rpm,hybSnd(a));}catch(x){}});
 }
 function trafficVisuals(dt){TRAFFIC.cars.forEach(a=>{if(a.alive)trSync(a,dt);});
   const k=LIGHTS.on?0.35:0;TR_RETRO.forEach(m=>m.emissiveIntensity=k);}
@@ -18495,7 +18677,7 @@ function netSample(buf,now){const t=now-120;if(!buf.length)return null;
     return B.s.map((v,j)=>j<2?v+(v-A.s[j])/dt0*k:v);}
   const f=(t-A.t)/Math.max(1,B.t-A.t);return B.s.map((v,j)=>{if(typeof v!=='number')return v;if(j===2){const d=wrapPi(v-A.s[2]);return A.s[2]+d*f;}return j>9?v:A.s[j]+(v-A.s[j])*f;});}
 function netApply(a,s){a.x=s[0];a.z=s[1];a.psi=s[2];a.u=s[3]||0;a.v=s[4]||0;a.yr=s[5]||0;a.steer=s[6]||0;a.in.brk=s[7]||0;a.brk=s[7]||0;a.in.thr=s[8]||0;a.thr=s[8]||0;
-  a.gear=s[9]|0;a.state=s[10]||'D';a.rpm=s[11]||800;a.vk=Math.abs(a.u);a.omega=a.u/(a.r||0.33);a.omegaF=a.omega;}
+  a.gear=s[9]|0;a.state=s[10]||'D';a.rpm=s[11]==null?800:s[11];a.vk=Math.abs(a.u);a.omega=a.u/(a.r||0.33);a.omegaF=a.omega;}
 function netRemoteFrame(dt){const now=performance.now(),seen=new Set();
   netOthers().forEach(p=>{const P=p.presence;if(P.d!==1||!Array.isArray(P.s)||P.s.length<12)return;seen.add(p.peer);
     let R=NET.rem.get(p.peer);if(!R){R={buf:[],last:null,car:null,key:null,col:null,tag:null,name:'',cops:new Map()};NET.rem.set(p.peer,R);}
@@ -19496,12 +19678,12 @@ function raceExit(keep){const R=RACE;if(!R.on&&!R.saved)return;R.on=false;R.phas
 const $=id=>document.getElementById(id);
 const ACTIONS=[
   ['throttle','Accelerate'],['brake','Brake / reverse'],['left','Steer left'],['right','Steer right'],
-  ['handbrake','Handbrake'],['gearUp','Gear up'],['gearDown','Gear down'],['driveMode','Drive mode'],['tc','Traction control'],['timer','0-60 timer'],
+  ['handbrake','Handbrake'],['gearUp','Gear up'],['gearDown','Gear down'],['driveMode','Drive mode'],['hybrid','Hybrid mode'],['tc','Traction control'],['timer','0-60 timer'],
   ['camera','Change camera'],['lookBack','Look behind (hold)'],['map','Full map'],['pause','Pause'],['mute','Mute'],['help','Show controls']];
-const KB_DEFAULT={throttle:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',handbrake:'Space',gearUp:'KeyX',gearDown:'KeyZ',driveMode:'KeyQ',tc:'KeyT',timer:'KeyG',
+const KB_DEFAULT={throttle:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',handbrake:'Space',gearUp:'KeyX',gearDown:'KeyZ',driveMode:'KeyQ',hybrid:'KeyE',tc:'KeyT',timer:'KeyG',
   camera:'KeyC',lookBack:'KeyB',map:'KeyM',pause:'Escape',mute:'KeyN',help:'KeyH'};
 // controller: buttons on the standard mapping (D-pad 12-15). Triggers and sticks are fixed: RT throttle, LT brake, left stick steer, right stick look.
-const PAD_DEFAULT={handbrake:4,gearUp:0,gearDown:2,driveMode:13,tc:14,timer:-1,camera:3,lookBack:11,map:8,pause:9,help:-1,mute:-1};
+const PAD_DEFAULT={handbrake:4,gearUp:0,gearDown:2,driveMode:13,hybrid:12,tc:14,timer:-1,camera:3,lookBack:11,map:8,pause:9,help:-1,mute:-1};
 const PAD_FIXED={throttle:'RT (analog)',brake:'LT (analog)',left:'Left stick',right:'Left stick'};
 const PAD_NAMES=['A','B','X','Y','LB','RB','LT','RT','View','Menu','Left stick press','Right stick press','D-pad up','D-pad down','D-pad left','D-pad right','Guide'];
 const GFX_DEFAULT={shadows:'high',scale:'auto',distance:'normal',fov:56,look:'cine',speedfx:1,gcam:1,mblur:1,fps:false,refl:false,reflRes:256,reflRate:2,reflDist:200,reflStr:1,trDetail:85,trDraw:700};
@@ -19551,7 +19733,7 @@ window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false;});
 function doAction(act){
   switch(act){
     case 'timer':return t60Toggle();
-    case 'tc':return toggleTC();case 'gearUp':return gearUp();case 'gearDown':return gearDown();case 'driveMode':return cycleMode();
+    case 'tc':return toggleTC();case 'gearUp':return gearUp();case 'gearDown':return gearDown();case 'driveMode':return cycleMode();case 'hybrid':return hybCycle();
     case 'help':return $('help').classList.toggle('gone');case 'camera':return cycleCam();
     case 'map':return openMap('waypoint');
     case 'mute':muted=!muted;if(AC&&AC.master)AC.master.gain.value=muted?0:volGain(volSetting());return toast(muted?'Sound off':'Sound on');}}
@@ -19631,7 +19813,7 @@ function pollPad(dt){
   PAD.last={std,id:gp.id,buttons:now.map((p,i)=>p?i:-1).filter(i=>i>=0)};
   if(capture&&capture.kind==='pad'){const i=now.findIndex((p,k)=>p&&!was[k]);if(i>=0){CFG.pad[capture.action]=i;saveCfg();capture=null;renderSettings();}return;}
   if(MODE==='drive'){
-    ['gearUp','gearDown','driveMode','tc','timer','camera','map','mute','help'].forEach(a=>{if(hit(CFG.pad[a]))doAction(a);});
+    ['gearUp','gearDown','driveMode','hybrid','tc','timer','camera','map','mute','help'].forEach(a=>{if(hit(CFG.pad[a]))doAction(a);});
     if(hit(CFG.pad.pause))togglePause();
   }else if(MODE==='map'){
     mapPad(dt,hit);
@@ -20077,6 +20259,7 @@ function shiftSnd(car){if(car&&car.bike)return (car.qs?SHIFT_SND.dct:SHIFT_SND.m
   if(P===SHIFT_SND.auto){const k=({sport:1.12,track:1.25,drag:1.25,corsa:1.25})[car&&car.mode]||1;
     if(k!==1)return {trim:true,fall:P.fall,cut:p=>Math.min(1,P.cut(p)*k),bov:P.bov,blat:0};}
   return P;}
+function hybSnd(a){const S=a.hy;return {kw:S.kw,kwMax:S.H.mKw,mRpm:S.mR,gRpm:S.gR,gKw:S.gkw,mph:Math.abs(a.u)*MPH_PER_MS,on:S.on||S.st>0,ready:!a.disabled&&a.state!=='P'};}
 function audioFrame(){
   if(!AC||!voice)return;
   const t=AC.currentTime,L=AC.listener,p=camera.position,f=new TH.Vector3();camera.getWorldDirection(f);
@@ -20088,6 +20271,7 @@ function audioFrame(){
   const slide=Math.max(car.slideF,car.slideR);
   const squeal=car.surf==='asphalt'&&slide>1.6?Math.min(1,(slide-1.2)/6):0;
   let shifting=false;
+  if((car.shiftSeq||0)!==voice.seq&&car.hy&&!car.hy.run)voice.seq=car.shiftSeq;   // the gearbox changes with the engine off: nothing to hear
   if((car.shiftSeq||0)!==voice.seq){voice.seq=car.shiftSeq;shifting=true;
     if(car.shiftDir<0)voice.blip();
     else{const SP=shiftSnd(Object.assign({},car.spec,{mode:car.mode}));
@@ -20097,7 +20281,7 @@ function audioFrame(){
   // through an upshift: the revs fall the way this gearbox drops them (not a straight slide) and the power
   // is cut for as long as it lasts, as in the drag strip game; how hard it cuts follows the pedal
   let rpmA=car.rpm,cutA=shifting,loadA=car.load;
-  if(car.shiftT>0&&car.shiftDur>0&&car.shiftDir>0&&car.shiftFrom>0){
+  if(car.shiftT>0&&car.shiftDur>0&&car.shiftDir>0&&car.shiftFrom>0&&!(car.hy&&!car.hy.run)){
     const SP=shiftSnd(Object.assign({},car.spec,{mode:car.mode})),p=clamp(1-car.shiftT/car.shiftDur,0,1);
     const r0=car.shiftFrom,r1=Math.min(r0,car.rpmEng!=null?car.rpmEng:car.rpm);
     if(r0>r1+50){const pk=clamp(car.thr*1.6,0,1);rpmA=r1+(r0-r1)*SP.fall(p);
@@ -20112,6 +20296,7 @@ function audioFrame(){
     if(car.lcCut){const age=now-(voice.lcT0||0),win=Math.min(0.045,(voice.lcPer||0.13)*0.3);
       cutA=age<win?(car.lcCut===1?0.85:2):(car.lcCut===1?0.35:0.55);loadA=1;}}
   const b=car.boost||0;voice.update(rpmA,loadA,b,squeal,cutA,Math.abs(car.u)*MPH_PER_MS);
+  if(car.hy)voice.hybrid(rpmA,hybSnd(car));
   if(voice.tyre){const ok=car.surf==='asphalt',sl=ok?Math.max(car.spinSpd||0,Math.max(0,slide-1.2)):0;voice.tyre(sl,ok?(car.spinKW||0)+Math.max(0,slide-1.2)*car.m*0.004:0,car.spec.tire,Math.abs(car.u)*MPH_PER_MS);}
   // blow-off: boost was up and the throttle just snapped shut (or an upshift cut it)
   const ped=1-Math.pow(1-car.thr,1.7),B=boostSetup(car.spec),now=AC.currentTime,dt=Math.min(0.1,now-(voice.lastT||now));voice.lastT=now;
@@ -20352,7 +20537,7 @@ function drawHud(){
     if(B){const v=car.disabled?0:(car.boostPsi||0),vac=Math.max(0,-v)/10,pos=Math.max(0,v)/(B.psi+3);
       $('bVac').style.transform='scaleX('+Math.min(1,vac).toFixed(3)+')';$('bPos').style.transform='scaleX('+Math.min(1,pos).toFixed(3)+')';
       $('bTxt').textContent=v>=0?v.toFixed(1)+' psi':Math.round(v*2.036)+' inHg';}}
-  t60Hud();
+  hybHud();t60Hud();
   $('tc').classList.toggle('off',!car.tc);
   $('tc').classList.toggle('act',car.tc&&car.tcCut>0.08);
   let nm='';if(car.surf==='asphalt'){for(const L of MAP.lots)if(car.x>=L.x0&&car.x<=L.x1&&car.z>=L.z0&&car.z<=L.z1)nm=L.name;
@@ -20706,6 +20891,7 @@ $('btnChange').addEventListener('click',()=>{if(AC)AC.resume();stopAudio();if(RA
 $('btnQuit').addEventListener('click',()=>{if(AC)AC.resume();toMenu();});
 $('btnPause').addEventListener('click',togglePause);
 $('btnMap').addEventListener('click',()=>{if(MODE==='drive')openMap('waypoint');});
+$('btnHyb').addEventListener('click',e=>{e.preventDefault();e.currentTarget.blur();if(MODE==='drive')hybCycle();});
 $('btnT60').addEventListener('click',e=>{e.preventDefault();e.currentTarget.blur();if(MODE==='drive')t60Toggle();});
 
 /* ---------------------------------------------------------------------------
