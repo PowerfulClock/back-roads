@@ -831,6 +831,11 @@ function sndPackFor(c){
   if(c.bike){if(c.engSound==='i4')return (c.disp||0)>0.8?'z900':'r6';   // 600/750-class fours get the R6, litre bikes the bigger four
     if(c.engSound==='i2')return 'twin360';   // the Hirochi Outlaw mod's recorded parallel twin
     return null;}
+  // four-cylinder cars: loops rendered from a gas-pulse model of an inline four (headers, turbo, downpipe, muffler,
+  // tailpipe, intake, valvetrain), one set turbocharged and one naturally aspirated; everyday cars get a quieter, softer exhaust
+  if(c.engSound==='i4'){const nm=(c.name||'').toLowerCase(),t=!!(IND[c.ind]||{}).boosted;
+    if(!t)return /mx-5|miata|\bs2000\b|\btype r\b|civic si|\bbrz\b|\bgr86\b/.test(nm)?'i4na':'i4naq';
+    return /etsi|volvo|mkz|camry|accord|\bc 300\b|explorer|infiniti|\btlx\b|\bg80\b|\bx3\b|premium luxury/.test(nm)?'i4turboq':'i4turbo';}
   // Bugatti W16 (Veyron and Chiron): the Chiron's recorded quad-turbo W16, 2,000-7,000 rpm
   if(c.engSound==='w16')return 'w16';                // the GR Supra 3.0 is BMW's B58
   // every V6 uses the recorded 3.6 Pentastar until a car gets its own recording
