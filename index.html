@@ -837,6 +837,8 @@ class HybridVoice{
     this.o=[O('triangle',0.55,this.m),O('sine',0.5,this.m),O('sine',0.28,this.m),O('triangle',0.6,this.g),O('sine',0.35,this.g),O('sine',0.5,this.i),O('sine',0.35,this.i),O('sine',0.6,this.a),O('sine',0.4,this.a)];}
   /* kw: + driving, - regenerating; mRpm motor speed; gRpm generator speed and gKw what it makes; on: engine running */
   update(q){const t=this.ctx.currentTime,s=(p,v,k)=>p.setTargetAtTime(v,t,k||0.03),o=this.o,f=Math.abs(q.mRpm||0)/60,L=Math.min(1,Math.abs(q.kw||0)/Math.max(8,q.kwMax*0.6)),rg=q.kw<0;
+    // a quiet background sound: noticeable pulling away and rolling to a stop, then lost under road and wind noise
+    const fd=Math.min(1,Math.max(0,((q.mph||0)-15)/25));s(this.out.gain,0.4*(1-fd*fd*(3-2*fd))+0.012,0.1);
     const top=x=>Math.min(9500,Math.max(20,x)),mv=Math.min(1,f/12);
     s(o[0].frequency,top(f*8));s(o[1].frequency,top(f*24));s(o[2].frequency,top(f*17));
     s(this.m.gain,mv*(0.012+(rg?0.115:0.085)*Math.pow(L,0.6))*(f*24>7000?0.6:1),0.05);
