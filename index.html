@@ -93,6 +93,7 @@ h1 span{display:block;color:transparent;-webkit-text-stroke:2px var(--paper)}
 .lcrpm{display:flex;align-items:center;gap:8px;flex:1;min-width:180px}
 .lcrpm input{flex:1;accent-color:var(--amber);height:24px;min-width:100px}
 .lcrpm span{font:600 12px var(--mono);color:var(--paper);min-width:74px;text-align:right}
+.hpbox{display:grid;gap:4px;font:600 13px var(--mono);color:var(--paper)}.hpbox input{width:100%;accent-color:var(--amber);height:24px}#hpRow .lcrpm{flex-wrap:wrap}#hpRow .lcrpm span{white-space:nowrap}
 .lcrpm.off{opacity:.35;pointer-events:none}
 .sw{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.18);padding:0}
 .sw.on{border-color:var(--amber);box-shadow:0 0 0 2px var(--ink)}
@@ -494,6 +495,7 @@ html.mobile .topbtns button{padding:10px 16px}
     <div class="swrow"><label>Paint</label><div id="swatches"></div></div>
     <div class="swrow lcrow" id="lcRow"><label>Launch</label><div class="segs lcsegs" id="lcSegs"></div>
       <div class="lcrpm" id="lcRpmBox"><input type="range" id="lcRpm" min="1500" max="7000" step="100" aria-label="Launch rpm"><span id="lcRpmV">3000 rpm</span></div></div>
+    <div class="swrow lcrow" id="hpRow" hidden><label>Motor</label><div class="lcrpm"><input type="range" data-hybpct min="0" max="150" step="5" aria-label="Electric motor power"><span data-hybv></span></div></div>
     <div class="spawnsec"><label>Start at</label><div id="spawnList"></div></div>
     <div class="row">
       <button class="btn" id="btnBack" type="button">Back</button>
@@ -583,6 +585,7 @@ html.mobile .topbtns button{padding:10px 16px}
   <div class="pbox">
     <h2>Paused</h2>
     <button class="btn go" id="btnResume" type="button">Resume</button>
+    <div class="hpbox" id="hpPause" hidden><b>Electric motor power</b><input type="range" data-hybpct min="0" max="150" step="5" aria-label="Electric motor power"><span data-hybv></span></div>
     <button class="btn" id="btnPSettings" type="button">Settings</button>
     <button class="btn" id="btnChange" type="button">Change vehicle or start point</button>
     <button class="btn" id="btnQuit" type="button">Main menu</button>
@@ -791,6 +794,7 @@ function torqueAtRaw(c,rpm){
 const HYBS=[
   [/mkz hybrid/,{at:'split',ev:'auto',evMax:85,kwh:1.4,kw:35,motKw:88,chg:18,regen:35,ratio:9.4}],
   [/sonata hybrid/,{at:'crank',ev:'auto',evMax:62,kwh:1.56,kw:38,chg:12,regen:38,ratio:3.4,gen:1}],
+  [/2023 volvo s60 t8/,{at:'axle',plug:1,ev:'auto',evMax:78,kwh:18.8,kw:107,chg:22,regen:75,ratio:9.2,gen:1}],
   [/s60 t8/,{at:'axle',plug:1,ev:'auto',evMax:78,kwh:11.6,kw:65,chg:22,regen:60,ratio:9.2,gen:1}],
   [/regera/,{at:'crank',plug:1,ev:'auto',evMax:62,kwh:4.5,kw:520,chg:60,regen:150,ratio:2.73,gen:1}],
   [/mclaren p1/,{at:'crank',plug:1,ev:'button',evMax:99,kwh:4.7,kw:132,chg:40,regen:0,gen:1}],
@@ -799,17 +803,34 @@ const HYBS=[
   [/revuelto sv/,{at:'axle',plug:1,ev:'auto',evMax:87,kwh:7.3,kw:190,evKw:134,chg:45,regen:110,ratio:5.2,gen:1}],
   [/revuelto/,{at:'axle',plug:1,ev:'auto',evMax:87,kwh:3.8,kw:140,evKw:134,chg:45,regen:110,ratio:5.2,gen:1}],
   [/formula 1/,{at:'crank',inc:1,ev:'never',evMax:0,kwh:1.1,kw:120,chg:40,regen:120,ratio:1.5,gen:1}]];
-function hybOf(c){if(!c||c.bike)return null;const k=(c.name||'')+'|'+(c.trans||'')+'|'+(c.hybHp||0)+'|'+(c.ind||'')+(c.curve?'c':'');
+function hybOf(c){if(!c||c.bike)return null;const k=(c.name||'')+'|'+(c.trans||'')+'|'+(c.hybHp||0)+'|'+(c.ind||'')+(c.curve?'c':'')+'|'+(c.hybK||1);
   if(c._hk===k)return c._hy;let H=null;
   if(!(IND[c.ind]||{}).electric&&((c.hybHp>0&&c.hybTq>0)||c.ind==='f1hybrid')){
     const n=(c.name||'').toLowerCase(),e=HYBS.find(q=>q[0].test(n));
     H=Object.assign({at:'crank',ev:'button',evMax:40,kwh:1.5,kw:(c.hybHp||0)*0.7457,chg:15,regen:40,ratio:8},e?e[1]:{});
+    H.K=c.hybK||1;if(e&&H.K!==1)['kw','motKw','evKw'].forEach(q=>{if(H[q])H[q]*=H.K;});
     if(c.trans==='ecvt')H.at='split';else if(H.at==='split')H.at='crank';
     if(H.at==='axle'&&c.curve)H.at='crank';                                   // a tuned car's curve already holds the motor
     H.mKw=H.inc?H.kw:H.at==='split'?H.motKw||H.kw:(c.hybHp||0)*0.7457;H.nm=(c.hybTq||0)*1.35582;H.lo=H.plug?0.10:0.32;H.tgt=H.plug?0.18:0.55;
     H.sysW=(c.sysHp||(c.hp+(c.hybHp||0)*(H.at==='split'?0.65:1)))*745.7;}
   Object.defineProperty(c,'_hk',{value:k,writable:true,configurable:true,enumerable:false});
   Object.defineProperty(c,'_hy',{value:H,writable:true,configurable:true,enumerable:false});return H;}
+/* Motor power setting: how hard the electric side works, 0-150% of stock (hybPct). The engine is untouched; the motor's torque and
+   power, what the battery hands over and the motor's share of the combined rating all scale together. Regenerative braking
+   and engine charging stay as they were. A power-split eCVT can't drive without its motor, so it stops at 30%. */
+function hybPctOf(v,c){v=v==null||v===''?100:+v;if(!isFinite(v))v=100;return Math.max(c&&c.trans==='ecvt'?30:0,Math.min(150,Math.round(v)));}
+const F1_ERS_HP=161;   // the C38's 120 kW motor is counted inside its rated output
+function hybApply(c){const H=hybOf(c),pct=H?hybPctOf(c.hybPct,c):100;if(pct===100)return c;const k=Math.max(0.002,pct/100);
+  if(H.inc){const r=1+(k-1)*F1_ERS_HP/c.hp;c.hp*=r;c.tq*=r;}
+  else if(c.curve&&c.curve.length){   // a customised car's curve already holds the motor: take out, or add, its share
+    const cut=c.curve.map(([r,t])=>Math.min(t*0.45,c.hybTq,5252*c.hybHp/Math.max(1,r))*(k-1)),na=c.naCurve;
+    c.curve=c.curve.map(([r,t],i)=>[r,t+cut[i]]);if(na&&na.length===cut.length)c.naCurve=na.map(([r,t],i)=>[r,Math.max(0,t+cut[i])]);
+    c.hp=Math.max(...c.curve.map(([r,t])=>r*t/5252));c.tq=Math.max(...c.curve.map(p=>p[1]));
+    if(k>1){if(c.sysHp)c.sysHp+=c.hybHp*(k-1);if(c.sysTq)c.sysTq+=c.hybTq*(k-1);}}
+  else{if(c.sysHp>c.hp)c.sysHp=c.hp+(c.sysHp-c.hp)*k;if(c.sysTq>c.tq)c.sysTq=c.tq+(c.sysTq-c.tq)*k;}
+  if(!H.inc){c.hybHp*=k;c.hybTq*=k;}
+  c.hybK=k;return c;}
+function hybMotHp(c){const H=hybOf(c);return !H||c.hybK<0.01?0:Math.round(H.inc?F1_ERS_HP*(c.hybK||1):c.hybHp);}
 /* the engine by itself */
 function engOnly(c){const k=c.hp+'|'+c.tq+'|'+c.mode;if(c._ek===k)return c._eo;const e=Object.assign({},c,{hybHp:0,hybTq:0,sysHp:0,sysTq:0});
   Object.defineProperty(c,'_ek',{value:k,writable:true,configurable:true,enumerable:false});
@@ -1792,6 +1813,12 @@ Object.assign(PRESETS,{
   ind:"twincharge",disp:2.0,engSound:"i4",hybHp:87,sysHp:415,sysTq:494,hybTq:177,
    gears:[4.71,3.14,2.11,1.67,1.29,1.00,0.84,0.67],fd:3.33,drive:"awd",trans:"auto",
   layout:"front",tire:"summer",weight:4470,dist:57,tireD:27.0,cda:7.3,wb:113.1,cg:21,
+  launchRpm:2600,gripAdj:1.10,modes:['normal','sport'],mode:'normal'}),
+ // the later T8: supercharger gone, a stronger rear motor and a bigger battery
+ s60_t8_23:Object.assign({},P1,{name:"2023 Volvo S60 T8 Polestar",mfr:"Volvo",hp:312,hpRpm:6000,tq:295,tqRpm:3000,redline:6200,
+  ind:"single",disp:2.0,engSound:"i4",hybHp:143,sysHp:455,sysTq:523,hybTq:228,
+   gears:[4.71,3.14,2.11,1.67,1.29,1.00,0.84,0.67],fd:3.33,drive:"awd",trans:"auto",
+  layout:"front",tire:"summer",weight:4391,dist:55,tireD:27.0,cda:7.3,wb:113.1,cg:20.6,
   launchRpm:2600,gripAdj:1.10,modes:['normal','sport'],mode:'normal'}),
  /* --- Acura TLX --- */
  tlx_24:Object.assign({},P1,{name:"2017 Acura TLX 2.4",mfr:"Acura",hp:206,hpRpm:6800,tq:182,tqRpm:4500,redline:7000,
@@ -14802,6 +14829,7 @@ const CARS=[
   {key:"mkz_hyb",group:"Sedans & coupes",label:"2017 Lincoln MKZ Hybrid (eCVT)",year:"2017",colors:["#e9e9e6", "#111214", "#5d6167", "#a7abb0", "#1f3a68", "#8e1b1e", "#2f6b3a"],note:"2.0 I4 \u00b7 eCVT \u00b7 FWD",modes:(PRESETS["mkz_hyb"].modes||['normal','sport'])},
   {key:"s60_t6",group:"Sedans & coupes",label:"2019 Volvo S60 T6 AWD",year:"2019",colors:["#e9e9e6", "#111214", "#5d6167", "#a7abb0", "#1f3a68", "#8e1b1e", "#2f6b3a"],note:"2.0 twincharged I4 \u00b7 8-speed auto \u00b7 AWD",modes:(PRESETS["s60_t6"].modes||['normal','sport'])},
   {key:"s60_t8",group:"Sedans & coupes",label:"2020 Volvo S60 T8 Polestar",year:"2020",colors:["#e9e9e6", "#111214", "#5d6167", "#a7abb0", "#1f3a68", "#8e1b1e", "#2f6b3a"],note:"2.0 twincharged I4 \u00b7 8-speed auto \u00b7 AWD",modes:(PRESETS["s60_t8"].modes||['normal','sport'])},
+  {key:"s60_t8_23",group:"Sedans & coupes",label:"2023 Volvo S60 T8 Polestar",year:"2023",colors:["#e9e9e6", "#111214", "#5d6167", "#a7abb0", "#1f3a68", "#8e1b1e", "#2f6b3a"],note:"2.0 turbo I4 plug-in hybrid \u00b7 8-speed auto \u00b7 AWD",modes:(PRESETS["s60_t8_23"].modes||['normal','sport'])},
   {key:"tlx_24",group:"Sedans & coupes",label:"2017 Acura TLX 2.4",year:"2017",colors:["#e9e9e6", "#111214", "#5d6167", "#a7abb0", "#1f3a68", "#8e1b1e", "#2f6b3a"],note:"2.4 I4 \u00b7 8-speed dual-clutch \u00b7 FWD",modes:(PRESETS["tlx_24"].modes||['normal','sport'])},
   {key:"tlx_20t",group:"Sedans & coupes",label:"2021 Acura TLX 2.0T SH-AWD",year:"2021",colors:["#e9e9e6", "#111214", "#5d6167", "#a7abb0", "#1f3a68", "#8e1b1e", "#2f6b3a"],note:"2.0 turbo I4 \u00b7 10-speed auto \u00b7 AWD",modes:(PRESETS["tlx_20t"].modes||['normal','sport'])},
   {key:"veyron",group:"Sports cars & supercars",label:"2008 Bugatti Veyron 16.4",year:"2008",colors:["#1d3f8a", "#111214", "#e9e9e6", "#c8102e", "#5d6167", "#e8a20c"],note:"8.0 quad-turbo W16 \u00b7 7-speed dual-clutch \u00b7 AWD",modes:(PRESETS["veyron"].modes||['normal','sport'])},
@@ -15007,8 +15035,19 @@ const KEYS={};
 const GROUND_Y=0.085;   // road and lot surfaces sit 6-9 cm above the terrain; tyres rest on them
 let car={};   // the car being simulated right now (the player's, or a traffic car while its turn runs)
 const PLAYER=car;
+/* the motor power setting, per car and remembered; it can be changed on the car screen or from the pause menu */
+const HYBPW=(()=>{try{return JSON.parse(localStorage.getItem('backroads.hybpower')||'{}')||{};}catch(e){return {};}})();
+function hybPwSet(key,v){const p=hybPctOf(v,PRESETS[key]);if(p===100)delete HYBPW[key];else HYBPW[key]=p;try{localStorage.setItem('backroads.hybpower',JSON.stringify(HYBPW));}catch(e){}
+  if(PLAYER.key!==key||!PLAYER.spec)return;const c0=PLAYER.spec,c=hybApply(Object.assign(carSpec(key),{hybPct:p})),S=PLAYER.hy;
+  ['hp','tq','hybHp','hybTq','sysHp','sysTq','hybK','hybPct'].forEach(k=>{if(c[k]===undefined)delete c0[k];else c0[k]=c[k];});delete c0._bs;
+  if(S)S.H=hybOf(c0);}   // same battery, same charge
+function hybPwUI(key){const c=hybApply(Object.assign(carSpec(key),{hybPct:HYBPW[key]})),H=hybOf(c),p=hybPctOf(c.hybPct,c);
+  $('hpRow').hidden=$('hpPause').hidden=!H;if(!H)return;
+  document.querySelectorAll('[data-hybpct]').forEach(r=>{r.min=c.trans==='ecvt'?30:0;r.value=p;r.dataset.key=key;
+    if(!r._b){r._b=1;r.addEventListener('input',()=>{hybPwSet(r.dataset.key,r.value);hybPwUI(r.dataset.key);});r.addEventListener('change',()=>r.blur());}});
+  document.querySelectorAll('[data-hybv]').forEach(s=>{s.textContent=p+'% · '+hybMotHp(c)+' hp motor · '+Math.round(c.sysHp||c.hp)+' crank hp total';});}
 function makeCar(key,color){
-  const c=carSpec(key);
+  const c=carSpec(key);if(!car.ai){c.hybPct=HYBPW[key];hybApply(c);}
   const m=c.weight/LB_PER_KG,r=c.tireD*0.0254/2,L=c.wb*0.0254,ff=c.dist/100;
   Object.assign(car,{key,spec:c,color,m,r,L,ff,a:L*(1-ff),b:L*ff,h:c.cg*0.0254,Iz:m*L*(1-ff)*L*ff*1.12,
     mu:tireMu(c.tire,c.temp)*c.gripAdj*tyreGripFactor(c.tire,tyreBase(c.temp),c.temp),
@@ -15303,7 +15342,7 @@ function hybCtl(h,c,inGear){
   const H=hybOf(c);if(!H){car.hy=null;return null;}
   const S=car.hy&&car.hy.H===H?car.hy:(car.hy={H,soc:H.plug?1:0.55,on:H.ev!=='auto',st:H.ev==='auto'?0:1,onT:9,offT:9,kw:0,gkw:0,chg:0,mode:'auto',rpmE:0,pe:0,mR:0,gR:0});
   const mph=Math.abs(car.u)*MPH_PER_MS,p=1-Math.pow(1-car.thr,1.7),evK=H.evKw||Math.min(H.kw,H.mKw);
-  const can=H.ev!=='never'&&mph<H.evMax*(S.on?0.94:1)&&S.soc>H.lo+(S.on?(H.plug?0.06:0.10):0.02);
+  const can=H.ev!=='never'&&H.K>=0.15&&mph<H.evMax*(S.on?0.94:1)&&S.soc>H.lo+(S.on?(H.plug?0.06:0.10):0.02);
   const need=p*Math.min(H.sysW/1000,car.m*G*0.45*Math.max(2,Math.abs(car.u))/1000+6);S.need=need;   // power the pedal asks for, kW
   S.kick=p>0.9?(S.kick||0)+h:0;   // floored and held, not just a tap
   let want;
@@ -15365,6 +15404,7 @@ function hybWheels(h,c,S,Tdrive,pedal,rpm,dir,inGear,limp){
   return T;}
 function hybCycle(){const S=car.hy;if(!S){toast('Not a hybrid');return;}if(S.H.ev==='never'){toast('No electric mode');return;}
   const L=['auto','ev','hold'],n=L[(L.indexOf(S.mode)+1)%3];
+  if(n==='ev'&&S.H.K<0.15){S.mode='hold';toast('Motor power too low for EV: charging');return;}
   if(n==='ev'&&S.soc<S.H.lo+0.06){S.mode='hold';toast('Battery too low for EV: charging');return;}
   if(n==='ev'&&Math.abs(car.u)*MPH_PER_MS>S.H.evMax){S.mode='hold';toast('EV only under '+S.H.evMax+' mph: charging');return;}
   S.mode=n;toast(n==='ev'?'EV: electric only, up to '+S.H.evMax+' mph':n==='hold'?'Charge: engine refills the battery':'Hybrid: automatic');}
@@ -19784,7 +19824,7 @@ function raceRenderSide(side){const S=RS[side],box=$(side==='you'?'rsYou':'rsOpp
   let h='<h3>'+(side==='you'?'You · right lane':'Opponent · left lane')+'</h3>'+
     '<input type="search" data-rsq="'+side+'" placeholder="Search cars…" value="'+(RS.q[side]||'').replace(/"/g,'&quot;')+'" aria-label="Search cars">'+
     '<select data-rscar="'+side+'" size="8" aria-label="Car">'+opts+'</select>'+
-    '<div class="rname">'+C.label+'</div><div class="rspec">'+p.hp+' hp · '+p.tq+' lb-ft · '+(p.weight||0).toLocaleString()+' lb · '+C.note+'</div>'+
+    '<div class="rname">'+C.label+'</div><div class="rspec">'+(p.sysHp>p.hp?p.sysHp+' hp total ('+p.hp+' engine)':p.hp+' hp')+' · '+p.tq+' lb-ft · '+(p.weight||0).toLocaleString()+' lb · '+C.note+'</div>'+
     '<div class="rrow"><label>Paint</label>'+C.colors.map(col=>'<button type="button" class="sw'+((S.color||C.colors[0])===col?' on':'')+'" style="background:'+col+'" data-rs="color" data-side="'+side+'" data-v="'+col+'" aria-label="Paint"></button>').join('')+'</div>'+
     '<div class="rrow"><label>Mode</label>'+modes.map(m=>seg('mode',m,(MODES[m]||{label:m}).label,S.mode===m)).join('')+'</div>';
   if(!L.ev){if(['off','lc','bb'].indexOf(S.launch)<0)S.launch=L.mode;S.rpm=clamp(+S.rpm||L.rpm,L.lo,L.hi);
@@ -20051,7 +20091,7 @@ function t60Step(h,u0){if(!T60.on)return;const u=car.u,MS60=60/MPH_PER_MS,MS30=3
     if(T60.t30==null&&u>=MS30)T60.t30=T60.t-h*clamp((u-MS30)/Math.max(1e-6,u-u0),0,1);
     T60.peak=Math.max(T60.peak,u);
     if(u>=MS60){const t=T60.t-h*clamp((u-MS60)/Math.max(1e-6,u-u0),0,1);T60.res=t;T60.st='done';const k=car.key,b=T60.best[k];
-      T60.newBest=!b||t<b;if(T60.newBest){T60.best[k]=t;try{localStorage.setItem('backroads.best060',JSON.stringify(T60.best));}catch(e){}}
+      T60.newBest=(!b||t<b)&&!(car.spec.hybPct>100);if(T60.newBest){T60.best[k]=t;try{localStorage.setItem('backroads.best060',JSON.stringify(T60.best));}catch(e){}}
       toast('0-60 mph: '+t.toFixed(2)+' s'+(T60.newBest&&b?' · new best':''));return;}
     if(T60.peak-u>1.4||u<-0.1||T60.t>45||car.disabled){T60.st='abort';T60.msg=T60.t>45?'too slow':'lifted off';}
     return;}
@@ -21166,7 +21206,7 @@ function renderPicks(){
   CARS.forEach((C,i)=>{const p=PRESETS[C.key];if(!pickMatch(C,q))return;shown++;
     if(C.group&&C.group!==lastG){lastG=C.group;const h=document.createElement('div');h.className='pk-group';h.textContent=C.group;list.appendChild(h);}
     const b=document.createElement('button');b.className='pick'+(i===pick.i?' on':'');b.type='button';b.id='pick-'+C.key;
-    b.innerHTML='<span class="pk-name">'+C.label+'</span><span class="pk-spec">'+p.hp+' hp · '+p.tq+' lb-ft · '+p.weight.toLocaleString()+' lb</span><span class="pk-note">'+C.note+(T60.best[C.key]?' · best 0-60 '+T60.best[C.key].toFixed(2)+' s':'')+'</span><span class="pk-modes">'+C.modes.map(m=>(C.modeNames&&C.modeNames[m])||MODES[m].label).join(' · ')+'</span>';
+    b.innerHTML='<span class="pk-name">'+C.label+'</span><span class="pk-spec">'+(p.sysHp>p.hp?p.sysHp+' hp total ('+p.hp+' engine)':p.hp+' hp')+' · '+p.tq+' lb-ft · '+p.weight.toLocaleString()+' lb</span><span class="pk-note">'+C.note+(T60.best[C.key]?' · best 0-60 '+T60.best[C.key].toFixed(2)+' s':'')+'</span><span class="pk-modes">'+C.modes.map(m=>(C.modeNames&&C.modeNames[m])||MODES[m].label).join(' · ')+'</span>';
     if(C.locked){b.disabled=true;b.classList.add('locked');b.querySelector('.pk-note').textContent='Not available yet';}
     else b.addEventListener('click',()=>{if(pick.i===i)return;pick.i=i;pick.color=null;renderPicks();previewPick();});
     list.appendChild(b);});
@@ -21180,7 +21220,7 @@ function renderPicks(){
   C.colors.forEach((col,i)=>{const b=document.createElement('button');b.type='button';b.className='sw'+((pick.color||C.colors[0])===col?' on':'');b.style.background=col;b.setAttribute('aria-label','Paint '+(i+1));
     b.addEventListener('click',()=>{pick.color=col;renderPicks();previewPick();});sw.appendChild(b);});
   $('pickTitle').textContent=C.label;
-  renderLaunch();
+  renderLaunch();hybPwUI(C.key);
 }
 /* launch control, set up per car and remembered: off / launch control (holds the launch rpm) / brake boost (holds the
    converter stall, builds boost). In the car: brake + throttle at a standstill, then release the brake. */
@@ -21218,7 +21258,7 @@ function startDrive(){hudGear=hudMode='';syncHelp();t60Reset();
   $('help').classList.remove('gone');setTimeout(()=>$('help').classList.add('gone'),9000);
   toast(C.label+' · '+currentSpawn().name);
 }
-function togglePause(){if(MODE==='drive'){MODE='pause';trAudioStop();show('pause');$('btnQuit').textContent=NET.on?'Leave server':'Main menu';if(AC)AC.suspend();}else if(MODE==='pause'){MODE='drive';show('hud');if(AC)AC.resume();}}
+function togglePause(){if(MODE==='drive'){MODE='pause';trAudioStop();hybPwUI(car.key);show('pause');$('btnQuit').textContent=NET.on?'Leave server':'Main menu';if(AC)AC.suspend();}else if(MODE==='pause'){MODE='drive';show('hud');if(AC)AC.resume();}}
 
 $('btnPlay').addEventListener('click',toSelect);
 $('btnSettings').addEventListener('click',openSettings);
