@@ -741,6 +741,14 @@ function boostInfo(c){
   return{psi:Math.max(0,14.7*(ratio-1)),naHp,naFrac:Math.max(0.15,Math.min(1,naHp/c.hp)),
     specific:c.hp/(c.disp||1)};
 }
+/* the horsepower to show when picking a car: the maker's published figure. The engine model behind a few cars runs on
+   another number (dyno-proven output of understated engines, net power of 1960s gross ratings), which is not what
+   anyone knows the car by. Hybrids show the whole system. */
+const HP_PUBLISHED={"2019 Ferrari F8 Tributo":710,"2020 Ferrari F8 Spider":710,"2020 Lamborghini Huracán Performante":631,"2020 Lamborghini Huracán Performante Spyder":631,
+  "2024 Kawasaki Ninja ZX-4R":76,"2018 Kawasaki Ninja 400":47};
+function shownHp(p){const g=/\((\d+) hp\)/.exec(p.name||'');if(g)return g[1]+' hp gross ('+Math.round(p.hp)+' net)';
+  if(p.sysHp>p.hp)return Math.round(p.sysHp)+' hp total';return (HP_PUBLISHED[p.name]||(p.rated?+p.rated[0]:+p.hp)||0)+' hp';}
+function shownTq(p){return p.sysTq?p.sysTq+' lb-ft total':(p.rated?p.rated[1]:p.tq)+' lb-ft'+(p.sysHp>p.hp?' engine':'');}
 function torqueAt(c,rpm){
   let t=torqueAtRaw(c,rpm);
   if(c.hybHp&&c.trans!=='ecvt'){
@@ -19889,7 +19897,7 @@ function raceRenderSide(side){const S=RS[side],box=$(side==='you'?'rsYou':'rsOpp
   let h='<h3>'+(side==='you'?'You · right lane':'Opponent · left lane')+'</h3>'+
     '<input type="search" data-rsq="'+side+'" placeholder="Search cars…" value="'+(RS.q[side]||'').replace(/"/g,'&quot;')+'" aria-label="Search cars">'+
     '<select data-rscar="'+side+'" size="8" aria-label="Car">'+opts+'</select>'+
-    '<div class="rname">'+C.label+'</div><div class="rspec">'+(p.sysHp>p.hp?p.sysHp+' hp total ('+p.hp+' engine)':p.hp+' hp')+' · '+p.tq+' lb-ft · '+(p.weight||0).toLocaleString()+' lb · '+C.note+'</div>'+
+    '<div class="rname">'+C.label+'</div><div class="rspec">'+shownHp(p)+' · '+shownTq(p)+' · '+(p.weight||0).toLocaleString()+' lb · '+C.note+'</div>'+
     '<div class="rrow"><label>Paint</label>'+C.colors.map(col=>'<button type="button" class="sw'+((S.color||C.colors[0])===col?' on':'')+'" style="background:'+col+'" data-rs="color" data-side="'+side+'" data-v="'+col+'" aria-label="Paint"></button>').join('')+'</div>'+
     '<div class="rrow"><label>Mode</label>'+modes.map(m=>seg('mode',m,(MODES[m]||{label:m}).label,S.mode===m)).join('')+'</div>';
   if(!L.ev){if(['off','lc','bb'].indexOf(S.launch)<0)S.launch=L.mode;S.rpm=clamp(+S.rpm||L.rpm,L.lo,L.hi);
@@ -21270,7 +21278,7 @@ function renderPicks(){
   CARS.forEach((C,i)=>{const p=PRESETS[C.key];if(!pickMatch(C,q))return;shown++;
     if(C.group&&C.group!==lastG){lastG=C.group;const h=document.createElement('div');h.className='pk-group';h.textContent=C.group;list.appendChild(h);}
     const b=document.createElement('button');b.className='pick'+(i===pick.i?' on':'');b.type='button';b.id='pick-'+C.key;
-    b.innerHTML='<span class="pk-name">'+C.label+'</span><span class="pk-spec">'+(p.sysHp>p.hp?p.sysHp+' hp total ('+p.hp+' engine)':p.hp+' hp')+' · '+p.tq+' lb-ft · '+p.weight.toLocaleString()+' lb</span><span class="pk-note">'+C.note+(T60.best[C.key]?' · best 0-60 '+T60.best[C.key].toFixed(2)+' s':'')+'</span><span class="pk-modes">'+C.modes.map(m=>(C.modeNames&&C.modeNames[m])||MODES[m].label).join(' · ')+'</span>';
+    b.innerHTML='<span class="pk-name">'+C.label+'</span><span class="pk-spec">'+shownHp(p)+' · '+shownTq(p)+' · '+p.weight.toLocaleString()+' lb</span><span class="pk-note">'+C.note+(T60.best[C.key]?' · best 0-60 '+T60.best[C.key].toFixed(2)+' s':'')+'</span><span class="pk-modes">'+C.modes.map(m=>(C.modeNames&&C.modeNames[m])||MODES[m].label).join(' · ')+'</span>';
     if(C.locked){b.disabled=true;b.classList.add('locked');b.querySelector('.pk-note').textContent='Not available yet';}
     else b.addEventListener('click',()=>{if(pick.i===i)return;pick.i=i;pick.color=null;renderPicks();previewPick();});
     list.appendChild(b);});
