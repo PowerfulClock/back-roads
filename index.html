@@ -741,14 +741,11 @@ function boostInfo(c){
   return{psi:Math.max(0,14.7*(ratio-1)),naHp,naFrac:Math.max(0.15,Math.min(1,naHp/c.hp)),
     specific:c.hp/(c.disp||1)};
 }
-/* the horsepower to show when picking a car: the maker's published figure. The engine model behind a few cars runs on
-   another number (dyno-proven output of understated engines, net power of 1960s gross ratings), which is not what
-   anyone knows the car by. Hybrids show the whole system. */
-const HP_PUBLISHED={"2019 Ferrari F8 Tributo":710,"2020 Ferrari F8 Spider":710,"2020 Lamborghini Huracán Performante":631,"2020 Lamborghini Huracán Performante Spyder":631,
-  "2024 Kawasaki Ninja ZX-4R":76,"2018 Kawasaki Ninja 400":47};
-function shownHp(p){const g=/\((\d+) hp\)/.exec(p.name||'');if(g)return g[1]+' hp gross ('+Math.round(p.hp)+' net)';
-  if(p.sysHp>p.hp)return Math.round(p.sysHp)+' hp total';return (HP_PUBLISHED[p.name]||(p.rated?+p.rated[0]:+p.hp)||0)+' hp';}
-function shownTq(p){return p.sysTq?p.sysTq+' lb-ft total':(p.rated?p.rated[1]:p.tq)+' lb-ft'+(p.sysHp>p.hp?' engine':'');}
+/* the horsepower shown when picking a car is the Peak horsepower from its specs, the number the engine model runs on.
+   Hybrids add the whole system's total; 1960s cars carry a gross rating in their name, so theirs is marked net. */
+function shownHp(p){const hp=+p.hp||0;if(p.sysHp>hp)return Math.round(p.sysHp)+' hp total ('+Math.round(hp)+' engine)';
+  return hp+' hp'+(/\(\d+ hp\)/.test(p.name||'')?' net':'');}
+function shownTq(p){return p.tq+' lb-ft'+(p.sysHp>p.hp?' engine':'');}
 function torqueAt(c,rpm){
   let t=torqueAtRaw(c,rpm);
   if(c.hybHp&&c.trans!=='ecvt'){
