@@ -16009,12 +16009,16 @@ void main(){if(dot(vQ,vQ)>1.0)discard;vec4 t=texture2D(map,vUv);float e=vF.y*0.3
 /* one puff. s0: first width, g: how much wider it gets, op: how dense it starts, col: its own colour, up: rise in m/s */
 function smkAdd(x,y,z,o){if(!SMK.N)return null;const p=SMK.p[SMK.i++%SMK.N];p.on=true;p.x=x;p.y=y;p.z0=z;p.vx=o.vx||0;p.vz=o.vz||0;p.vy=o.up==null?0.25:o.up;p.s0=o.s0;p.g=o.g;p.op=o.op;p.life=o.life;p.age=o.age||0;
   p.col=o.col||0xd3d4d6;p.rot=Math.random()*6.283;p.w=(Math.random()-0.5)*0.7;p.k=Math.floor(Math.random()*4);p.low=o.low?1:0;p.dr=o.drag==null?1.5:o.drag;return p;}
+/* how much a car smokes, 0-1, from the power its sliding tyres turn into heat (kW). A chirp is a wisp and an
+   ordinary launch a light haze; the thick bank takes hard spinning that goes on long enough to cook the rubber */
+function smkAmount(o,kw,dt){if(!(dt>0))return o.smoke||0;o.smHeat=Math.min(1,Math.max(0,(o.smHeat||0)+dt*(kw/230-0.3*(o.smHeat||0)-0.05)));
+  const tgt=kw>2?Math.min(1,Math.pow(kw/260,0.6))*(0.55+0.45*o.smHeat):0,s=o.smoke||0;return o.smoke=s+(tgt-s)*(1-Math.exp(-dt*(tgt>s?14:7)));}
 /* smoke off one tyre between where it was and where it is now, so a fast car leaves a bank, not a row of dots */
 function smkTyre(st,x0,z0,x1,z1,vx,vz,inten,dt,share,col){if(!(dt>0)||!SMK.N)return;const free=1-SMK.live/SMK.N;
-  st.acc=(st.acc||0)+dt*(9+inten*46)*share*Math.min(1,0.25+free*1.5);let n=Math.floor(st.acc);st.acc-=n;if(n>12)n=12;
+  st.acc=(st.acc||0)+dt*(8+inten*50)*share*Math.min(1,0.25+free*1.5);let n=Math.floor(st.acc);st.acc-=n;if(n>12)n=12;
   for(let i=0;i<n;i++){const f=(i+Math.random())/n,r=()=>Math.random()-0.5;
     smkAdd(x0+(x1-x0)*f+r()*0.3,0.12+Math.random()*0.22,z0+(z1-z0)*f+r()*0.3,{vx:vx*0.2+r()*(1.2+inten*2.4),vz:vz*0.2+r()*(1.2+inten*2.4),up:0.04+Math.random()*0.26+inten*0.1,
-      s0:0.32+inten*0.3+Math.random()*0.18,g:(0.7+inten*2.1)*(0.65+Math.random()*0.8),op:Math.min(0.85,0.14+inten*0.66),life:(0.9+inten*4.6)*(0.65+Math.random()*0.7),low:1,col});}}
+      s0:0.32+inten*0.3+Math.random()*0.18,g:(0.7+inten*2.1)*(0.65+Math.random()*0.8),op:Math.min(0.85,0.13+inten*0.74),life:(0.9+inten*4.6)*(0.65+Math.random()*0.7),low:1,col});}}
 function smkClear(){SMK.p.forEach(p=>{p.on=false;});SMK.live=0;if(SMK.mesh)SMK.mesh.visible=false;}
 const _smkL=[];
 function smkStep(dt,cam,scene,sun,hemi){if(!SMK.mesh)return;const L=_smkL;L.length=0;const e=cam.matrixWorldInverse.elements;cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
@@ -16061,7 +16065,7 @@ function spawnCar(key,color){
   car.x=MAP.spawn.x;car.z=MAP.spawn.z;car.psi=MAP.spawn.psi;
   skidPool.forEach(m=>m.visible=false);smkClear();
   car.lastWheel=[null,null,null,null];
-  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.cvtN=null;car.hy=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;car.aero=null;car.abK=0;car.draft=0;car.draftT=null;car.kdTo=null;car.tPrev=null;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
+  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.cvtN=null;car.hy=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;car.smHeat=0;car.aero=null;car.abK=0;car.draft=0;car.draftT=null;car.kdTo=null;car.tPrev=null;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
   buildLightRig();
   syncCar(0);
 }
@@ -16141,8 +16145,7 @@ function syncCar(dt){
   });
   /* tyre smoke from friction power at the contact patch (drag sim), dust off the tarmac */
   const kw=car.fric;
-  const tgt=kw>2?Math.min(1,Math.pow(kw/70,0.65)):0;
-  car.smoke=(car.smoke||0)+(tgt-(car.smoke||0))*(tgt>(car.smoke||0)?0.3:0.035);
+  smkAmount(car,kw,dt);
   const inten=car.smoke,dusty=car.surf!=='asphalt';smkFrame++;
   if(inten>0.035){
     const ax=dr==='fwd'&&car.slideF>car.slideR?[0,1]:[2,3];
