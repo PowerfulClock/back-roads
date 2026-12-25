@@ -2109,10 +2109,10 @@ Object.assign(PRESETS,{
   ind:"na",disp:3.5,engSound:"v6",gears:[4.71,2.84,1.83,1.43,1.00,0.74],fd:4.20,drive:"fwd",trans:"auto",
   layout:"front",tire:"allseason",weight:3694,dist:62,tireD:26.4,cda:7.3,wb:109.3,cg:21,
   launchRpm:2400,gripAdj:1.10,modes:['normal'],mode:'normal'}),
- accord_20t:Object.assign({},P1,{name:"2018 Honda Accord 2.0T (10-speed)",mfr:"Honda",hp:252,hpRpm:6500,tq:273,tqRpm:3200,redline:6800,
+ accord_20t:Object.assign({},P1,{name:"2018 Honda Accord 2.0T (10-speed)",mfr:"Honda",hp:252,hpRpm:6500,tq:273,tqRpm:1500,redline:6800,
   ind:"single",disp:2.0,engSound:"i4",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.00,0.85,0.69,0.64],fd:3.20,drive:"fwd",trans:"auto",
   layout:"front",tire:"allseason",weight:3574,dist:61,tireD:26.5,cda:7.2,wb:111.4,cg:21,
-  launchRpm:2500,gripAdj:1.20,modes:['normal','sport'],mode:'normal'}),
+  launchRpm:2500,gripAdj:1.20,modes:['normal','sport'],mode:'normal',curve:[[1000,169],[1500,273],[4000,273],[6500,203.6],[6800,171.3]]}),
 });
 
 Object.assign(PRESETS,{
@@ -2313,19 +2313,19 @@ Object.assign(PRESETS,{
   layout:"front",tire:"summer",weight:3752,dist:62,tireD:26.4,cda:7.1,wb:111.2,cg:21,launch:'none',modes:['normal','sport'],mode:'normal'}),
  /* --- batch 7: Mercedes C-Class W205 (no hybrid), Cadillac Escalade (5th gen) and CT4. Ford/GM/Mercedes ratings;
     gearing: 9G-TRONIC, AMG SPEEDSHIFT MCT 7, GM 8L45 / 10L60 / 10L80, Tremec 6-speed. */
- c300_17:Object.assign({},P1,{name:"2017 Mercedes-Benz C 300 Sedan",mfr:"Mercedes",hp:241,hpRpm:5500,tq:273,rated:[241,273],tqRpm:3000,redline:6300,ind:"single",disp:2.0,engSound:"i4",gears:[5.35,3.24,2.25,1.64,1.21,1.0,0.86,0.72,0.60],fd:2.65,drive:"rwd",trans:"auto",layout:"front",tire:"allseason",weight:3685,dist:52,tireD:25.9,cda:6.9,wb:111.8,cg:21,launch:"bb",launchRpm:1800,modes:["normal","sport","track"],mode:"normal"}),
- c300_17_4m:Object.assign({},P1,{name:"2017 Mercedes-Benz C 300 4MATIC Sedan",mfr:"Mercedes",hp:241,hpRpm:5500,tq:273,rated:[241,273],tqRpm:3000,redline:6300,ind:"single",disp:2.0,engSound:"i4",gears:[5.35,3.24,2.25,1.64,1.21,1.0,0.86,0.72,0.60],fd:2.65,drive:"awd",trans:"auto",layout:"front",tire:"allseason",weight:3807,dist:53,tireD:25.9,cda:6.9,wb:111.8,cg:21,launch:"bb",launchRpm:1800,modes:["normal","sport","track"],mode:"normal"}),
- c43_17:Object.assign({},P1,{name:"2017 Mercedes-AMG C 43 4MATIC Sedan",mfr:"Mercedes",hp:382,hpRpm:5500,tq:405,rated:[362,384],tqRpm:3000,redline:6500,ind:"twin",disp:3.0,engSound:"v6",gears:[5.35,3.24,2.25,1.64,1.21,1.0,0.86,0.72,0.60],fd:2.82,drive:"awd",trans:"auto",layout:"front",tire:"summer",weight:4038,dist:54,tireD:26.0,cda:7.0,wb:111.8,cg:21,launch:"lc",launchRpm:3000,modes:["normal","sport","track"],mode:"normal"}),
- c63_17:Object.assign({},P1,{name:"2017 Mercedes-AMG C 63 Sedan",mfr:"Mercedes",hp:469,hpRpm:5500,tq:479,rated:[469,479],tqRpm:3500,redline:7000,ind:"twin",disp:4.0,engSound:"v8x",gears:[4.38,2.86,1.92,1.37,1.0,0.82,0.73],fd:2.82,drive:"rwd",trans:"auto",layout:"front",tire:"summer",weight:4005,dist:55,tireD:26.3,cda:7.3,wb:111.8,cg:21,launch:"lc",launchRpm:2500,modes:["normal","sport","track"],mode:"normal"}),
- c63s_17:Object.assign({},P1,{name:"2017 Mercedes-AMG C 63 S Sedan",mfr:"Mercedes",hp:503,hpRpm:5500,tq:516,rated:[503,516],tqRpm:3500,redline:7000,ind:"twin",disp:4.0,engSound:"v8x",gears:[4.38,2.86,1.92,1.37,1.0,0.82,0.73],fd:2.82,drive:"rwd",trans:"auto",layout:"front",tire:"summer",weight:4065,dist:55,tireD:26.3,cda:7.3,wb:111.8,cg:21,launch:"lc",launchRpm:2500,modes:["normal","sport","track","corsa"],mode:"normal"}),
+ c300_17:Object.assign({},P1,{name:"2017 Mercedes-Benz C 300 Sedan",mfr:"Mercedes",hp:241,hpRpm:5500,tq:273,rated:[241,273],tqRpm:1300,redline:6300,ind:"single",disp:2.0,engSound:"i4",gears:[5.35,3.24,2.25,1.64,1.21,1.0,0.86,0.72,0.60],fd:2.65,drive:"rwd",trans:"auto",layout:"front",tire:"allseason",weight:3685,dist:52,tireD:25.9,cda:6.9,wb:111.8,cg:21,launch:"bb",launchRpm:1800,modes:["normal","sport","track"],mode:"normal",curve:[[1000,169],[1300,273],[4000,273],[5500,230.1],[6300,176.8]]}),
+ c300_17_4m:Object.assign({},P1,{name:"2017 Mercedes-Benz C 300 4MATIC Sedan",mfr:"Mercedes",hp:241,hpRpm:5500,tq:273,rated:[241,273],tqRpm:1300,redline:6300,ind:"single",disp:2.0,engSound:"i4",gears:[5.35,3.24,2.25,1.64,1.21,1.0,0.86,0.72,0.60],fd:2.65,drive:"awd",trans:"auto",layout:"front",tire:"allseason",weight:3807,dist:53,tireD:25.9,cda:6.9,wb:111.8,cg:21,launch:"bb",launchRpm:1800,modes:["normal","sport","track"],mode:"normal",curve:[[1000,169],[1300,273],[4000,273],[5500,230.1],[6300,176.8]]}),
+ c43_17:Object.assign({},P1,{name:"2017 Mercedes-AMG C 43 4MATIC Sedan",mfr:"Mercedes",hp:382,hpRpm:5500,tq:405,rated:[362,384],tqRpm:2000,redline:6500,ind:"twin",disp:3.0,engSound:"v6",gears:[5.35,3.24,2.25,1.64,1.21,1.0,0.86,0.72,0.60],fd:2.82,drive:"awd",trans:"auto",layout:"front",tire:"summer",weight:4038,dist:54,tireD:26.0,cda:7.0,wb:111.8,cg:21,launch:"lc",launchRpm:3000,modes:["normal","sport","track"],mode:"normal",curve:[[1000,251],[2000,405],[4200,405],[5500,364.8],[6500,271.6]]}),
+ c63_17:Object.assign({},P1,{name:"2017 Mercedes-AMG C 63 Sedan",mfr:"Mercedes",hp:469,hpRpm:5500,tq:479,rated:[469,479],tqRpm:1750,redline:7000,ind:"twin",disp:4.0,engSound:"v8x",gears:[4.38,2.86,1.92,1.37,1.0,0.82,0.73],fd:2.82,drive:"rwd",trans:"auto",layout:"front",tire:"summer",weight:4005,dist:55,tireD:26.3,cda:7.3,wb:111.8,cg:21,launch:"lc",launchRpm:2500,modes:["normal","sport","track"],mode:"normal",curve:[[1000,297],[1750,479],[4500,479],[5500,447.9],[7000,309.7]]}),
+ c63s_17:Object.assign({},P1,{name:"2017 Mercedes-AMG C 63 S Sedan",mfr:"Mercedes",hp:503,hpRpm:5500,tq:516,rated:[503,516],tqRpm:1750,redline:7000,ind:"twin",disp:4.0,engSound:"v8x",gears:[4.38,2.86,1.92,1.37,1.0,0.82,0.73],fd:2.82,drive:"rwd",trans:"auto",layout:"front",tire:"summer",weight:4065,dist:55,tireD:26.3,cda:7.3,wb:111.8,cg:21,launch:"lc",launchRpm:2500,modes:["normal","sport","track","corsa"],mode:"normal",curve:[[1000,320],[1750,516],[4500,516],[5500,480.3],[7000,332.1]]}),
  esc25:Object.assign({},P1,{name:"2025 Cadillac Escalade Luxury",mfr:"Cadillac",hp:420,hpRpm:5600,tq:460,rated:[420,460],tqRpm:4100,redline:6000,ind:"na",disp:6.2,engSound:"v8x",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"rwd",trans:"auto",layout:"front",tire:"allseason",weight:5815,dist:51,tireD:32.8,cda:14.3,wb:120.9,cg:30,launch:"bb",launchRpm:1600,modes:["normal","sport"],mode:"normal"}),
  esc25_4wd:Object.assign({},P1,{name:"2025 Cadillac Escalade Sport 4WD",mfr:"Cadillac",hp:420,hpRpm:5600,tq:460,rated:[420,460],tqRpm:4100,redline:6000,ind:"na",disp:6.2,engSound:"v8x",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"awd",trans:"auto",layout:"front",tire:"allseason",weight:6002,dist:51,tireD:32.8,cda:14.3,wb:120.9,cg:30,launch:"bb",launchRpm:1600,modes:["normal","sport"],mode:"normal"}),
  esc25_d:Object.assign({},P1,{name:"2025 Cadillac Escalade Premium Luxury Diesel 4WD",mfr:"Cadillac",hp:305,hpRpm:3750,tq:495,rated:[305,495],tqRpm:2000,redline:4600,ind:"single",disp:3.0,engSound:"i6",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"awd",trans:"auto",layout:"front",tire:"allseason",weight:6130,dist:52,tireD:32.8,cda:14.3,wb:120.9,cg:30,launch:"bb",launchRpm:1500,modes:["normal","sport"],mode:"normal"}),
  esc25v:Object.assign({},P1,{name:"2025 Cadillac Escalade-V",mfr:"Cadillac",hp:648,hpRpm:6300,tq:625,rated:[682,653],tqRpm:4400,redline:6600,ind:"roots",disp:6.2,engSound:"v8h",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"awd",trans:"auto",layout:"front",tire:"allseason",weight:6284,dist:52,tireD:32.8,cda:14.3,wb:120.9,cg:29,launch:"lc",launchRpm:2500,modes:["normal","sport","track"],mode:"normal"}),
- ct4_21:Object.assign({},P1,{name:"2021 Cadillac CT4 Premium Luxury 2.0T",mfr:"Cadillac",hp:237,hpRpm:5000,tq:258,rated:[237,258],tqRpm:3000,redline:6300,ind:"single",disp:2.0,engSound:"i4",gears:[4.62,3.04,2.07,1.66,1.26,1.0,0.85,0.66],fd:3.15,drive:"rwd",trans:"auto",layout:"front",tire:"allseason",weight:3534,dist:52,tireD:26.0,cda:7.0,wb:109.3,cg:20.5,launch:"bb",launchRpm:1800,modes:["normal","sport"],mode:"normal"}),
- ct4_21_27:Object.assign({},P1,{name:"2021 Cadillac CT4 Premium Luxury 2.7T AWD",mfr:"Cadillac",hp:309,hpRpm:5600,tq:348,rated:[309,348],tqRpm:3000,redline:6000,ind:"single",disp:2.7,engSound:"i4",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"awd",trans:"auto",layout:"front",tire:"allseason",weight:3820,dist:53,tireD:26.0,cda:7.0,wb:109.3,cg:20.5,launch:"bb",launchRpm:1800,modes:["normal","sport"],mode:"normal"}),
- ct4v_21:Object.assign({},P1,{name:"2021 Cadillac CT4-V",mfr:"Cadillac",hp:325,hpRpm:5600,tq:380,rated:[325,380],tqRpm:3000,redline:6000,ind:"single",disp:2.7,engSound:"i4",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"rwd",trans:"auto",layout:"front",tire:"summer",weight:3796,dist:52,tireD:25.1,cda:7.0,wb:109.3,cg:20.5,launch:"lc",launchRpm:2500,modes:["normal","sport","track"],mode:"normal"}),
- ct4v_21_awd:Object.assign({},P1,{name:"2021 Cadillac CT4-V AWD",mfr:"Cadillac",hp:325,hpRpm:5600,tq:380,rated:[325,380],tqRpm:3000,redline:6000,ind:"single",disp:2.7,engSound:"i4",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"awd",trans:"auto",layout:"front",tire:"summer",weight:3910,dist:53,tireD:25.1,cda:7.0,wb:109.3,cg:20.5,launch:"lc",launchRpm:2500,modes:["normal","sport","track"],mode:"normal"}),
+ ct4_21:Object.assign({},P1,{name:"2021 Cadillac CT4 Premium Luxury 2.0T",mfr:"Cadillac",hp:237,hpRpm:5000,tq:258,rated:[237,258],tqRpm:1500,redline:6300,ind:"single",disp:2.0,engSound:"i4",gears:[4.62,3.04,2.07,1.66,1.26,1.0,0.85,0.66],fd:3.15,drive:"rwd",trans:"auto",layout:"front",tire:"allseason",weight:3534,dist:52,tireD:26.0,cda:7.0,wb:109.3,cg:20.5,launch:"bb",launchRpm:1800,modes:["normal","sport"],mode:"normal",curve:[[1000,160],[1500,258],[4000,258],[5000,248.9],[6300,173.9]]}),
+ ct4_21_27:Object.assign({},P1,{name:"2021 Cadillac CT4 Premium Luxury 2.7T AWD",mfr:"Cadillac",hp:309,hpRpm:5600,tq:348,rated:[309,348],tqRpm:1500,redline:6000,ind:"single",disp:2.7,engSound:"i4",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"awd",trans:"auto",layout:"front",tire:"allseason",weight:3820,dist:53,tireD:26.0,cda:7.0,wb:109.3,cg:20.5,launch:"bb",launchRpm:1800,modes:["normal","sport"],mode:"normal",curve:[[1000,216],[1500,348],[4000,348],[5600,289.8],[6000,238.0]]}),
+ ct4v_21:Object.assign({},P1,{name:"2021 Cadillac CT4-V",mfr:"Cadillac",hp:325,hpRpm:5600,tq:380,rated:[325,380],tqRpm:1800,redline:6000,ind:"single",disp:2.7,engSound:"i4",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"rwd",trans:"auto",layout:"front",tire:"summer",weight:3796,dist:52,tireD:25.1,cda:7.0,wb:109.3,cg:20.5,launch:"lc",launchRpm:2500,modes:["normal","sport","track"],mode:"normal",curve:[[1000,236],[1800,380],[4000,380],[5600,304.8],[6000,250.3]]}),
+ ct4v_21_awd:Object.assign({},P1,{name:"2021 Cadillac CT4-V AWD",mfr:"Cadillac",hp:325,hpRpm:5600,tq:380,rated:[325,380],tqRpm:1800,redline:6000,ind:"single",disp:2.7,engSound:"i4",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:3.23,drive:"awd",trans:"auto",layout:"front",tire:"summer",weight:3910,dist:53,tireD:25.1,cda:7.0,wb:109.3,cg:20.5,launch:"lc",launchRpm:2500,modes:["normal","sport","track"],mode:"normal",curve:[[1000,236],[1800,380],[4000,380],[5600,304.8],[6000,250.3]]}),
  ct5bw_22m:Object.assign({},P1,{name:"2022 Cadillac CT5-V Blackwing (6-speed manual)",mfr:"Cadillac",hp:668,hpRpm:6500,tq:659,rated:[668,659],tqRpm:3600,redline:6500,ind:"roots",disp:6.2,engSound:"v8h",gears:[2.66,1.78,1.30,1.0,0.74,0.50],fd:3.73,drive:"rwd",trans:"manual",layout:"front",tire:"summer",weight:4303,dist:53,tireD:26.6,cda:7.6,wb:116.0,cg:20,launch:"lc",launchRpm:3000,modes:["normal","sport","track"],mode:"normal"}),
  ct5bw_22a:Object.assign({},P1,{name:"2022 Cadillac CT5-V Blackwing (10-speed auto)",mfr:"Cadillac",hp:668,hpRpm:6500,tq:659,rated:[668,659],tqRpm:3600,redline:6500,ind:"roots",disp:6.2,engSound:"v8h",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.0,0.85,0.69,0.64],fd:2.85,drive:"rwd",trans:"auto",layout:"front",tire:"summer",weight:4322,dist:53,tireD:26.6,cda:7.6,wb:116.0,cg:20,launch:"lc",launchRpm:3000,modes:["normal","sport","track"],mode:"normal"}),
  ct4bw_22m:Object.assign({},P1,{name:"2022 Cadillac CT4-V Blackwing (6-speed manual)",mfr:"Cadillac",hp:472,hpRpm:5750,tq:445,rated:[472,445],tqRpm:3500,redline:6500,ind:"twin",disp:3.6,engSound:"v6",gears:[2.97,2.07,1.43,1.0,0.84,0.57],fd:3.73,drive:"rwd",trans:"manual",layout:"front",tire:"summer",weight:3926,dist:53,tireD:25.6,cda:7.2,wb:109.3,cg:20,launch:"lc",launchRpm:3000,modes:["normal","sport","track"],mode:"normal"}),
@@ -15288,9 +15288,39 @@ function boostSetup(c){if(c._bs!==undefined)return c._bs;const I=IND[c.ind]||IND
   return c._bs={kind:k,turbo:k!=='roots',psi:Math.max(4,bi.psi),naFrac:bi.naFrac,tau:I.tau||0.4,rOn:full*0.42,rFull:full,red:c.redline||6500};}
 function boostSS(B,rpm){if(B.kind==='roots')return 1;if(B.kind==='centri')return clamp(Math.pow(rpm/B.red,1.8),0,1);
   const x=clamp((rpm-B.rOn)/(B.rFull-B.rOn),0,1),s=x*x*(3-2*x);return B.kind==='twincharge'?Math.max(0.6,s):s;}
+const POWER_K={a7_30t:1.022,accord_20t:1.074,aventadorS:1.097,aventadorSVJ:1.091,bmw230irwd:1.032,bmw430i:1.022,bmw540i:1.032,
+  bmwM2:0.972,bmwM2m:0.983,c300_17:0.978,c300_17_4m:0.978,c43_17:1.046,c63s_17:1.017,c6427:1.02,c6conv:0.943,
+  c6convA:0.943,c6coupe:0.943,c6coupeA:0.943,c6z06:1.02,c6z07:1.02,c6zr1:0.98,camaro12ls:0.921,camaro12v6:0.921,
+  camaro12zl1:0.95,camaro12zl1a:0.95,camaro16v6:0.935,camaro19_20t:0.92,camaroSS19:0.955,camaroZL1:0.984,
+  camry13le:0.928,camry21le:0.92,camry21xsev6:0.921,caymanGT4:1.061,chall11rt:0.937,chall11rtc:0.937,
+  chall11srt8ie:1.034,chall11srt8m:1.034,chall11sxt:1.022,challGT19rwd:0.975,challRT23:0.945,challRedeye:0.981,
+  charger14rt:0.961,charger19pursuitrwd:0.961,charger19pursuitv8:0.961,charger19rt:0.961,charger19scat:0.948,
+  chiron:0.983,corvetteC7:0.927,corvetteC7GS:0.964,corvetteC7Z06:0.951,corvetteC7Z51:0.964,corvetteC7ZR1:0.966,
+  corvetteC8:0.966,corvetteZR1:0.926,corvetteZR1X:0.981,crownvic_p71:0.953,ct4bw_22a:0.976,ct4bw_22m:0.976,
+  ct4v_21:0.924,ct4v_21_awd:0.924,ct5bw_22a:1.032,ct5bw_22m:1.062,durangoCitadelV8:0.958,durangoHC:0.966,
+  durangoRT:0.958,durangoRTPlus:0.958,durangoRTTNG:1.034,durangoSRT392:1.069,elantraN:1.016,esc25:0.92,
+  esc25_4wd:0.92,explorer20st:1.023,f458:1.026,f458spider:1.026,f812gts:0.938,f812sf:0.938,f8spider:0.964,
+  f8trib:0.964,focusrs:0.971,fusionsport:0.98,g37c15awd:0.966,g37c15journey:0.966,g37c15sport:0.966,
+  g37c15sport6mt:0.966,g37c15sportltd:0.966,g37c15sportltd6mt:0.966,g70_20t:1.057,g70_33t:1.031,g80_33t:1.031,
+  golfr_mk8:0.975,golfr_mk8m:0.978,grs21_20:0.959,grs23_mt:0.969,grs24_45:0.969,hellcat23:0.974,huracanEvo:1.089,
+  huracanEvoSpy:1.089,huracanPerf:1.069,huracanPerfSpy:1.069,impala_ls06:0.965,impala_ltz14:0.965,impala_ss06:1.14,
+  lucidSapphire:1.172,m3_lr:1.3,m3_srp:0.973,m3base:1.079,m3comprwd:0.961,m3cs:0.946,m440i:1.018,m4base:1.079,
+  m4comprwd:0.99,m4cs:0.946,m4csl:0.946,m5comp:1.065,m5cs:1.047,m850i:0.984,m8comp:1.075,marauder04:0.92,
+  mazda3turbo:1.048,mclaren720s:1.016,mkz_30t:0.981,ms_lr:1.177,ms_perf:0.952,ms_plaid:1.187,mustang08gt:0.979,
+  mustang18eco:0.924,mustang18gt:1.03,mustang25gt:1.017,mustangDarkHorse:0.986,mx5_2024:1.021,mx_plaid:1.215,
+  my_perf:0.969,p911_4s:1.076,p911_carrera:1.07,p911_turbos:1.14,porsche911:1.036,q50_21rs400awd:1.017,
+  q60_17rs400awd:1.034,q60_17rs400rwd:1.017,r8v10:1.043,rs7_15:1.02,s60_t5:1.042,scatpack23:0.962,shelbyGT350:1.026,
+  shelbyGT500:0.972,supra4us:0.961,taurussho:1.018,tlx_20t:1.032,tlx_types:0.95,urus:1.034,veyron:0.937,
+  viper13:0.935,viper13gts:0.955,viper14ta:0.955,viper_acr:0.974,viper_gts:0.955,x3_30i:0.935,x3m40i:0.969,
+  x5_40i:1.042,x5m:1.046,x5m50i:0.992,x7m60i:1.019,z06:0.92};
 function carSpec(key){
   const p=Object.assign({},PRESETS[key]);
-  p.eff=(EFFS[p.trans]||EFFS.auto)[p.drive]||0.84;p.shift=(TRANS[p.trans]||{}).shift||0.12;p.temp=75;p.ie=p.ie||0.16;
+  p.eff=(EFFS[p.trans]||EFFS.auto)[p.drive]||0.84;
+  /* EFFS were the drag strip game's, set against its prepped strip; on this road's surface instrumented tests show the
+     cars putting about 6% more to the ground. POWER_K: what a particular car's tested trap speed says it really makes
+     against its rating (many turbo cars are under-rated, a few older ones over-rated). */
+  if(!(IND[p.ind]||{}).electric&&!p.bike)p.eff=Math.min(0.97,p.eff*1.06);
+  if(POWER_K[key])p.eff*=POWER_K[key];p.shift=(TRANS[p.trans]||{}).shift||0.12;p.temp=75;p.ie=p.ie||0.16;
   p.mode='normal';return p;}
 
 const KEYS={};
@@ -15349,7 +15379,12 @@ function tcAcc(c,g,R,grip){if(R>c.redline)return 0;const B=boostSetup(c);let T=g
   if(B){const na=T*B.naFrac;T=na+(T-na)*clamp((car.boost||0)/Math.max(boostSS(B,R),0.08),0,1);}
   const ov=c.gears[g]*c.fd,F=T*1.35582*(car.pf||1)*ov*c.eff/car.r,cap=F>=grip;
   const a=Math.min(F,grip)/(car.m+(5*(c.drive==='awd'?2:1)+c.ie*ov*ov)/(car.r*car.r));return cap?-a:a;}   // negative: traction-bound
-function shiftTime(c){return car.shiftP?car.shiftP.dur:(c.shift||0.3)*car.MD.shiftMul;}
+/* on a full pedal even Normal mode hurries a two-pedal gearbox's upshift: about 0.2 s for a modern automatic and 0.12 s
+   for a dual-clutch, with less of a hole in the torque. The slow, soft shift is for gentle driving. */
+function wotShift(c){if(car.mode!=='normal'||!(car.thr>=0.85)||(c.trans!=='auto'&&c.trans!=='dct'))return null;
+  if(car._wsK!==c){car._wsK=c;const P=shiftProfile(c,'sport'),old=c.gears.length<=5;car._ws=P&&Object.assign({},P,{dur:P.dur*(old?1.3:0.95),floor:Math.max(P.floor,old?0.55:0.65),harsh:P.harsh*0.5});}
+  return car._ws;}
+function shiftTime(c){const W=wotShift(c);return W?W.dur:car.shiftP?car.shiftP.dur:(c.shift||0.3)*car.MD.shiftMul;}
 // how long a downshift of `steps` gears takes: a converter auto steps through clutch-to-clutch, a DCT reaches odd
 // steps on the other shaft at once but needs two swaps for even ones, an AMT/manual goes gear by gear
 function downDur(c,steps){const st=shiftTime(c),t=c.trans;
@@ -15368,9 +15403,9 @@ function cycleMode(){const i=car.modes.indexOf(car.mode);setMode(car.modes[(i+1)
 function schedUp(c,thr){const S=SCHED[car.mode]||SCHED.normal;return lerp(Math.min(S.minUp,c.redline-500),c.redline-150,Math.pow(clamp(thr,0,1),1.6));}
 function schedFloor(c,thr){const S=SCHED[car.mode]||SCHED.normal;const base=Math.max(1150,c.redline*S.floor);
   return Math.max(base,lerp(base,schedUp(c,thr)*0.64,Math.pow(clamp(thr,0,1),1.5)));}
-function beginShift(to,rpm,dur){const c=car.spec;const up=to>car.gear;car.shiftFrom=rpm;
+function beginShift(to,rpm,dur){const c=car.spec;const up=to>car.gear;car.shiftFrom=rpm;car.shiftU=up?wotShift(c):null;
   const drop=up?rpm*(1-c.gears[to]/c.gears[car.gear]):0;car.gear=to;car.shiftSeq=(car.shiftSeq||0)+1;car.shiftDir=up?1:-1;car.lastShift=car.t||0;
-  car.shiftT=car.shiftDur=dur!=null?dur:(up?(car.shiftP?car.shiftP.dur:c.shift*car.MD.shiftMul):Math.max(0.16,(car.shiftP?car.shiftP.dur:0.3)*0.7));
+  car.shiftT=car.shiftDur=dur!=null?dur:(up?shiftTime(c):Math.max(0.16,(car.shiftP?car.shiftP.dur:0.3)*0.7));
   if(up){car.ups=(car.ups||0)+1;
     // driveline slam after an upshift: none in Normal, a kick in Sport, more in Track (drag sim MODES.shock)
     car.slamAmp=Math.min(1.4,car.MD.shock*1.4*clamp(drop/2400,0,1));car.slamT=car.slamAmp>0?0.19:0;}}
@@ -15462,16 +15497,16 @@ function tcsUpdate(d){const S=tcsState(),C=tcsCfg(),h=d.h;
   /* (drag strip game) pulling away from a stop the engine computer runs its launch loop instead: it sees the slip ~40 ms
      late, lets the tyre run well past peak slip before it acts (a little spin is quicker than a bog), cuts in
      proportion to the flare plus an integral that builds while the spin lasts, never more than three quarters, and
-     gives torque back over a third of a second. So the revs flare and sag with the tyres instead of being pinned. */
+     gives torque back over about 0.15 s, as soon as the tyres bite (a slower return bogs the launch). So the revs flare and sag with the tyres instead of being pinned. */
   {const SH=S.srH||(S.srH=new Float32Array(64));SH[(S.srI=(S.srI||0)+1)&63]=car.srT||0;
    if(vAbs<0.5&&dir>0&&!d.shifting)S.lch=true;
    if(S.lch&&(vAbs>40||car.thr<0.2||dir<0)){S.lch=false;S.cut=S.cmd;S.on=S.cmd>0.02;}
    if(S.lch){const MD=car.MD||{},fwdK=car.spec.drive==='fwd'?1:0,gov=car.lcGo!=null&&vAbs<13;
      const tcSl=MD.tcSlip||1.4,tol=gov?Math.max(1.4,1.05+0.30*(tcSl-1.4)/0.4)*(1+fwdK):tcSl*(1+0.8*fwdK),ramp=gov?0.11+0.10*fwdK:(MD.tcRamp||0.15)*(1+1.2*fwdK);
      const se=SH[(S.srI-Math.round(0.04/h))&63],err=Math.min(4,(se-SPK*tol)/SPK);
-     S.ecuI=err>0?Math.min(0.45,(S.ecuI||0)+err*h*0.06/ramp):Math.max(0,(S.ecuI||0)-h*3);
+     S.ecuI=err>0?Math.min(0.45,(S.ecuI||0)+err*h*0.06/ramp):Math.max(0,(S.ecuI||0)-h*8);
      const eCmd=Math.max(0.25,Math.min(1,1-0.07*Math.max(0,err)-S.ecuI));let ecu=1-S.cmd;
-     ecu=eCmd<ecu?Math.max(eCmd,ecu-h*5):Math.min(eCmd,ecu+h*2.5);
+     ecu=eCmd<ecu?Math.max(eCmd,ecu-h*5):Math.min(eCmd,ecu+h*6);
      S.cmd=1-ecu;S.thr=S.cmd;S.fast=0;S.brake=0;S.on=false;S.cut=0;car.tcCut=S.cmd;return;}}
   const grip=clamp(d.muX/Math.max(0.3,car.mu||1),0.2,1);              // this surface's grip relative to dry asphalt
   const tgt=SPK*C.target*M.t*(1-0.12*clamp((vAbs-20)/30,0,1));S.tgt=tgt;
@@ -15880,7 +15915,7 @@ function stepDynamics(h){
   if(inGear&&car.thr<0.02&&car.brk<0.05&&turb<car.idle&&!(car.cpl&&!car.cpl.lock))Teng+=c.tq*0.16*(1-turb/car.idle);
   if(inGear&&car.thr<0.3&&turb>car.idle*1.1)Teng-=(1-car.thr/0.3)*c.tq*(0.05+0.09*rpm/c.redline);
   let hold=1;
-  if(car.shiftT>0){car.shiftT-=h;const k=clamp(1-car.shiftT/Math.max(h,car.shiftDur),0,1);hold=car.shiftP?shiftTorque(car.shiftP,k):1-car.MD.hold;
+  if(car.shiftT>0){car.shiftT-=h;const k=clamp(1-car.shiftT/Math.max(h,car.shiftDur),0,1);hold=car.shiftP?shiftTorque(car.shiftU||car.shiftP,k):1-car.MD.hold;
     if(car.state==='D'&&car.thr<0.1)hold=Math.max(hold,0.8);}
   else if(car.slamT>0){car.slamT-=h;const k=car.slamT/0.19;if(Teng>0)hold=1+car.slamAmp*k*k;}
   let Tdrive=dirSign*Teng*1.35582*car.pf*mult*ov*c.eff*hold;   // N·m at the driven wheels
@@ -15908,7 +15943,7 @@ function stepDynamics(h){
       if(gov&&!car.lcStage&&vA<15&&Te>0){
         /* a converter car's launch control governs ENGINE SPEED, because that sets the converter's torque: from the set
            rpm it settles within a tenth of a second toward the speed whose turbine torque the tyres should take */
-        const ffIn=1.25*ffAccel*car.m*car.r/(c.gears[0]*c.fd*c.eff*1.35582),need=ffIn*ffRamp;
+        const ffIn=1.05*ffAccel*car.m*car.r/(c.gears[0]*c.fd*c.eff*1.35582),need=ffIn*ffRamp;
         const nFF=Kc*Math.sqrt(Math.max(5,need/Math.max(1,TRr)/Math.max(0.5,cap)));
         const n0=nFF+Math.max(0,lr-nFF)*Math.max(0,1-tl/0.08),nT=Math.min(red*0.9,Math.max(nFF*0.75,n0));
         Te=Math.max(0,Math.min(Te,Tl+Ieng*((nT-K.weR)*PI30)/0.05/1.35582));}
@@ -15947,7 +15982,7 @@ function stepDynamics(h){
           if(man)C=Math.min(C,K.Te0*(K.dumpK*ramp+(1.8-K.dumpK)*Math.min(1,Math.abs(car.u)/(car.tc?10:30))));}
         C=Math.min(C,Math.max(c.tq*2.2,K.Te0*2));
         if(!man&&gov){   // dual-clutch launch control: the clutch only closes as far as the torque the computer asks for
-          if(K.ffCap==null){const want=1.25*ffAccel*car.m*car.r/(ov*c.eff*1.35582),have=Math.max(1,K.Te0*K.dumpK);K.ffCap=clamp(want/have,0.35,1);}
+          if(K.ffCap==null){const want=1.05*ffAccel*car.m*car.r/(ov*c.eff*1.35582),have=Math.max(1,K.Te0*K.dumpK);K.ffCap=clamp(want/have,0.35,1);}
           const ceil=Math.min(1,K.ffCap*ffRamp+(1-K.ffCap)*Math.min(1,vA/12)),ecu=Math.min(ceil,1-((car.tcs&&car.tcs.cmd)||0));   // the traction cut opens the clutch with it
           C=Math.min(C,Math.max(K.Te0*0.3,K.Te0*ecu*1.1));}
         // a plain pull-away: the driver keeps the revs up off idle while the clutch slips (more revs the harder he's pressing)
