@@ -610,11 +610,12 @@ html.mobile .topbtns button{padding:10px 16px}
 <script>
 const FT_PER_M=3.280839895,MPH_PER_MS=2.2369362920544,LB_PER_KG=2.20462262,G=9.80665,DT=0.001;
 const TIRES={
- /* Drag radials: a soft, short-sidewall tyre that is only a little better than a
-    summer tyre on an ordinary road (the surface itself breaks away first); the big
-    gain comes on a prepped strip, where the rubber bites into the glue (see PREP). */
+ /* Straight-line grip. Drag radials: soft compound and a sidewall that wraps up on launch, so they hook
+    harder than anything else street legal, on the road and far more so on a prepped strip where the rubber
+    bites into the glue (see PREP). R-compounds are built for cornering and braking heat: about 17% over a
+    summer tyre, and they gain much less from prep. */
  drag:{label:'Drag radial',mu:1.80,pts:[[20,.45],[40,.62],[60,.83],[80,1.0],[95,1.03],[120,1.0]]},
- track:{label:'Track (R-compound)',mu:2.05,pts:[[20,.45],[40,.62],[60,.83],[80,1.0],[95,1.03],[120,1.0]]},
+ track:{label:'Track (R-compound)',mu:1.57,pts:[[20,.45],[40,.62],[60,.83],[80,1.0],[95,1.03],[120,1.0]]},
  summer:{label:'Summer performance',mu:1.30,pts:[[0,.45],[20,.58],[40,.82],[60,.95],[80,1.0],[95,1.0],[120,.95]]},
  allweather:{label:'All-weather',mu:1.18,pts:[[0,.86],[20,.92],[32,.96],[50,.99],[70,1.0],[95,.96],[120,.90]]},
  allseason:{label:'All-season (performance)',mu:1.18,pts:[[0,.74],[20,.82],[32,.89],[50,.96],[70,1.0],[95,.98],[120,.93]]},
@@ -1519,7 +1520,7 @@ Object.assign(PRESETS,{
   layout:"mid",tire:"summer",weight:3350,dist:42,tireD:27.1,cda:7.3,wb:105.1,cg:17,launchRpm:4500,gripAdj:1.1}),
  mclaren765LT:Object.assign({},P1,{modes:['normal','sport','track'],mode:'normal',name:"2021 McLaren 765LT",mfr:"McLaren",hp:755,hpRpm:7500,tq:590,tqRpm:5500,redline:8200,
   ind:"twin",disp:4.0,engSound:"v8f",gears:[3.53,2.24,1.68,1.32,1.09,0.92,0.79],fd:3.42,drive:"rwd",trans:"dct",
-  layout:"mid",tire:"track",weight:3132,dist:42,tireD:27.1,cda:6.7,wb:105.1,cg:17,launchRpm:4500,gripAdj:0.85}),
+  layout:"mid",tire:"track",weight:3132,dist:42,tireD:27.1,cda:6.7,wb:105.1,cg:17,launchRpm:4500,gripAdj:1.11}),
  porscheGT3:Object.assign({},P1,{modes:['normal','sport','track'],mode:'normal',name:"2022 Porsche 911 GT3",mfr:"Porsche",hp:502,hpRpm:8400,tq:346,tqRpm:6100,redline:9000,
   ind:"na",disp:4.0,engSound:"i6",gears:[3.91,2.29,1.65,1.29,1.06,0.88,0.68],fd:3.44,drive:"rwd",trans:"dct",
   layout:"rear",tire:"summer",weight:3344,dist:39,tireD:26.6,cda:6.5,wb:96.7,cg:18,launchRpm:5000,gripAdj:1.1}),
@@ -1596,7 +1597,7 @@ Object.assign(PRESETS,{
   layout:"front",tire:"summer",weight:3940,dist:53,tireD:27.6,cda:8.0,wb:107.1,cg:20,launchRpm:4500,gripAdj:0.92}),
  shelbyGT500:Object.assign({},P1,{modes:['normal','sport','track','drag'],mode:'normal',body:'mustang',name:"2020 Shelby GT500",mfr:"Ford",hp:760,hpRpm:7300,tq:625,tqRpm:5000,redline:7500,
   ind:"roots",disp:5.2,engSound:"v8x",gears:[5.29,3.14,2.15,1.68,1.35,1.13,0.98,0.86],fd:3.73,drive:"rwd",trans:"dct",
-  layout:"front",tire:"track",weight:4351,dist:54,tireD:27.6,cda:8.6,wb:107.1,cg:20,launchRpm:2800,gripAdj:0.75}),
+  layout:"front",tire:"track",weight:4351,dist:54,tireD:27.6,cda:8.6,wb:107.1,cg:20,launchRpm:2800,gripAdj:0.98}),
  challRedeye:Object.assign({},P1,{modes:['normal','sport','track'],mode:'normal',body:'challenger',name:"2023 Challenger Hellcat Redeye",mfr:"Dodge",hp:797,hpRpm:6300,tq:707,tqRpm:4500,redline:6700,
   ind:"roots",disp:6.2,engSound:"v8h",gears:[4.71,3.14,2.11,1.67,1.29,1.00,0.84,0.67],fd:2.62,drive:"rwd",trans:"auto",
   layout:"front",tire:"summer",weight:4610,dist:56,tireD:28.5,cda:9.0,wb:116,cg:21.5,launchRpm:2600,stall:2.2,gripAdj:1.05}),
@@ -1873,7 +1874,7 @@ Object.assign(PRESETS,{
  viper_acr:Object.assign({},P1,{body:'viperacr',name:"2017 Dodge Viper ACR",mfr:"Dodge",hp:645,hpRpm:6200,tq:600,tqRpm:5000,redline:6400,
   ind:"na",disp:8.4,engSound:"v10",gears:[2.26,1.58,1.19,1.00,0.77,0.63],fd:3.55,drive:"rwd",trans:"manual",
   layout:"front",tire:"track",weight:3572,dist:50,tireD:27.8,cda:12.4,wb:98.8,cg:18.5,
-  launchRpm:4200,gripAdj:0.68,shift:0.4,modes:['normal','sport','track'],mode:'normal'}),
+  launchRpm:4200,gripAdj:0.888,shift:0.4,modes:['normal','sport','track'],mode:'normal'}),
  viper_gts:Object.assign({},P1,{body:'viper',name:"2017 Dodge Viper GTS",mfr:"Dodge",hp:645,hpRpm:6200,tq:600,tqRpm:5000,redline:6400,
   ind:"na",disp:8.4,engSound:"v10",gears:[2.26,1.58,1.19,1.00,0.77,0.63],fd:3.55,drive:"rwd",trans:"manual",
   layout:"front",tire:"summer",weight:3554,dist:50,tireD:27.8,cda:7.8,wb:98.8,cg:18.5,
@@ -2289,10 +2290,10 @@ Object.assign(PRESETS,{
  /* --- race cars: 2018 NASCAR Cup Camaro (Gen-6), 2019 Alfa Romeo C38 F1 --- */
  nascar18:Object.assign({},P1,{name:"2018 Chevrolet Camaro NASCAR Cup Car",mfr:"Chevrolet",hp:750,hpRpm:9000,tq:520,tqRpm:7000,redline:9500,
   ind:"na",disp:5.86,engSound:"v8x",gears:[2.8,1.92,1.42,1.0],fd:3.89,drive:"rwd",trans:"manual",
-  layout:"front",tire:"track",weight:3450,dist:52,tireD:28.0,cda:9.6,wb:110,cg:16,launch:'lc',launchRpm:5500,shift:0.22,gripAdj:0.88,burble:0.8,modes:['normal'],mode:'normal'}),
+  layout:"front",tire:"track",weight:3450,dist:52,tireD:28.0,cda:9.6,wb:110,cg:16,launch:'lc',launchRpm:5500,shift:0.22,gripAdj:1.149,burble:0.8,modes:['normal'],mode:'normal'}),
  f1c38:Object.assign({},P1,{name:"2019 Alfa Romeo C38 Formula 1",mfr:"Alfa Romeo",hp:960,hpRpm:11500,tq:560,tqRpm:10500,redline:15000,
   ind:"f1hybrid",disp:1.6,engSound:"v6",gears:[3.1,2.45,2.0,1.68,1.45,1.28,1.14,1.03],fd:4.26,drive:"rwd",trans:"dct",
-  layout:"mid",tire:"track",weight:1640,dist:46,tireD:26.4,cda:14.0,wb:141.7,cg:11,launchRpm:10500,gripAdj:0.95,modes:['normal'],mode:'normal'}),
+  layout:"mid",tire:"track",weight:1640,dist:46,tireD:26.4,cda:14.0,wb:141.7,cg:11,launchRpm:10500,gripAdj:1.24,modes:['normal'],mode:'normal'}),
  /* --- Toyota Camry (only trims with their own power figure; no hybrids) --- */
  camry13le:Object.assign({},P1,{name:"2013 Toyota Camry LE",mfr:"Toyota",hp:196,hpRpm:6000,tq:184,rated:[178,170],tqRpm:4100,redline:6200,
   ind:"na",disp:2.5,engSound:"i4",gears:[3.3,1.9,1.42,1.0,0.713,0.609],fd:3.824,drive:"fwd",trans:"auto",
@@ -2869,7 +2870,7 @@ Object.assign(PRESETS,{
   layout:"front",tire:"summer",weight:4060,dist:51,tireD:26.8,cda:7.1,wb:112.5,cg:20,launch:"lc",launchRpm:3200,modes:['normal','sport','track'],mode:"normal",rated:[503,479]}),
  m4csl:Object.assign({},P1,{burble:0.9,name:"2023 BMW M4 CSL",mfr:"BMW",hp:624,hpRpm:6250,tq:551,tqRpm:2750,redline:7200,
   ind:"twin",disp:3.0,engSound:"i6",gears:[5.00,3.20,2.14,1.72,1.31,1.00,0.82,0.64],fd:3.15,drive:"rwd",trans:"auto",
-  layout:"front",tire:"track",weight:3820,dist:51,tireD:26.8,cda:7.0,wb:112.5,cg:19.5,launch:"lc",launchRpm:3200,modes:['normal','sport','track'],mode:"normal",rated:[543,479],gripAdj:0.8}),
+  layout:"front",tire:"track",weight:3820,dist:51,tireD:26.8,cda:7.0,wb:112.5,cg:19.5,launch:"lc",launchRpm:3200,modes:['normal','sport','track'],mode:"normal",rated:[543,479],gripAdj:1.045}),
  m4cs:Object.assign({},P1,{burble:0.8,name:"2025 BMW M4 CS",mfr:"BMW",hp:624,hpRpm:6250,tq:551,tqRpm:2750,redline:7200,
   ind:"twin",disp:3.0,engSound:"i6",gears:[5.00,3.20,2.14,1.72,1.31,1.00,0.82,0.64],fd:3.15,drive:"awd",trans:"auto",
   layout:"front",tire:"summer",weight:4030,dist:51,tireD:26.8,cda:7.1,wb:112.5,cg:19.5,launch:"lc",launchRpm:3200,modes:['normal','sport','track'],mode:"normal",rated:[543,479],awdLoss:0.03}),
@@ -14000,7 +14001,7 @@ function initRenderer(){
   renderer.setPixelRatio(Math.min(IS_MOBILE?1.25:2,window.devicePixelRatio||1));
   /* the drag sim's adaptive resolution: drop pixel ratio when frames run long, climb back when there is headroom */
   {const AQ={cap:Math.min(IS_MOBILE?1.5:2,window.devicePixelRatio||1),floor:IS_MOBILE?0.5:Math.min(1,window.devicePixelRatio||1)*0.75,acc:0,n:0,last:0,good:0};
-   const r0=renderer.render.bind(renderer);
+   const r0=renderer.render.bind(renderer);renderer.__r0=r0;
    renderer.render=function(sc,cm){const now=performance.now();
      if(AQ.last){const dt=now-AQ.last;if(dt<250){AQ.acc+=dt;AQ.n++;}}AQ.last=now;
      if(renderer.__fixedRatio){AQ.n=0;AQ.acc=0;}
@@ -14011,6 +14012,7 @@ function initRenderer(){
      return r0(sc,cm);};}
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=TH.PCFSoftShadowMap;
   renderer.outputEncoding=TH.sRGBEncoding;
+  fxInit(renderer,null,{});
   renderer.toneMapping=TH.ACESFilmicToneMapping;renderer.toneMappingExposure=0.92;
   stage.appendChild(renderer.domElement);
   world=new TH.Scene();scene=world;
@@ -14035,7 +14037,7 @@ function resize(){const w=stage.clientWidth||window.innerWidth,h=stage.clientHei
 class Instancer{
   constructor(geo,mat,o){this.geo=geo;this.mat=mat;this.o=o||{};this.items=[];}
   add(x,y,z,sx,sy,sz,ry){this.items.push([x,y,z,sx,sy==null?sx:sy,sz==null?sx:sz,ry||0]);}
-  build(parent){if(!this.items.length)return;const CH=this.o.chunk||520,groups=new Map();
+  build(parent){if(!this.items.length)return;if(/Sphere|Icosa|Cone|Polyhedron/.test(this.geo.type))fxKind(this.mat,'leaf');const CH=this.o.chunk||520,groups=new Map();
     this.items.forEach(it=>{const k=Math.floor(it[0]/CH)+','+Math.floor(it[2]/CH);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(it);});
     const m=new TH.Matrix4(),q=new TH.Quaternion(),e=new TH.Euler(),p=new TH.Vector3(),s=new TH.Vector3();
     this.geo.computeBoundingSphere();const gr=this.geo.boundingSphere.radius+this.geo.boundingSphere.center.length();
@@ -14274,7 +14276,7 @@ function buildRoads(G){
 
 /* ---- bridges: a flat concrete deck at road level wherever a road crosses the river ---- */
 function buildBridges(G){
-  const deckMat=std(0x8f8d86,{roughness:0.85}),railMat=std(0xb8b5ac,{roughness:0.7}),pierMat=std(0x7d7b74,{roughness:0.9});
+  const deckMat=fxKind(std(0x8f8d86,{roughness:0.85}),'bridge'),railMat=std(0xb8b5ac,{roughness:0.7}),pierMat=fxKind(std(0x7d7b74,{roughness:0.9}),'bridge');
   const M=new Merger();
   MAP.roads.forEach(r=>{for(let i=0;i<r.pts.length-1;i++){const a=r.pts[i],b=r.pts[i+1];
     const sa=a[0]-riverX(a[1]),sb=b[0]-riverX(b[1]);if(sa*sb>0||sa===sb)continue;
@@ -16356,7 +16358,7 @@ function spawnCar(key,color){
   makeCar(key,color);
   const p=PRESETS[key];
   carObj3=buildCar(p.body||'sedan',color,p.name);
-  carObj3.grp.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
+  fxCarTag(carObj3.grp);carObj3.grp.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
   if(carObj3.headlight)carObj3.headlight.visible=false;
   world.add(carObj3.grp);
   const bb=new TH.Box3().setFromObject(carObj3.grp),sz=bb.getSize(new TH.Vector3());
@@ -16489,7 +16491,7 @@ const trG=()=>(Math.random()+Math.random()+Math.random())/1.5-1;    // roughly b
 
 /* ======================= vehicle templates (built once each, in the background) ======================= */
 function trMats(root){const out=[];root.traverse(m=>{if(m.isMesh)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>out.push(x));});return out;}
-function trStrip(o){const rm=[];o.grp.traverse(c=>{if(c.isLight){rm.push(c);if(c.target)rm.push(c.target);}});rm.forEach(c=>c.parent&&c.parent.remove(c));
+function trStrip(o){fxCarTag(o.grp);const rm=[];o.grp.traverse(c=>{if(c.isLight){rm.push(c);if(c.target)rm.push(c.target);}});rm.forEach(c=>c.parent&&c.parent.remove(c));
   o.wheels.forEach(w=>{(w.userData.blur||[]).forEach(b=>b.parent&&b.parent.remove(b));w.userData={};});}
 /* bounding box of the parts of a model that use one material (headlamps, tail lamps) */
 function trMatBox(root,mat){if(!mat)return null;const b=new TH.Box3(),v=new TH.Vector3();let any=false;
@@ -20631,6 +20633,7 @@ function renderMain(){
   const tgt=MB.force!=null?MB.force:MODE==='drive'&&MB.ok&&k>0?k*0.075*Math.pow(clamp((mph-40)/110,0,1),1.2):0;
   MB.amt+=(tgt-MB.amt)*0.15;
   if(MB.amt<0.004)MB.amt=0;
+  fxWorld();
   // the Cinematic picture always goes through the off-screen pass (its tone and contrast are what people liked)
   if(!MB.amt&&(CFG.gfx.look==='classic'||!MB.ok)){renderer.render(world,camera);return;}
   try{if(!MB.mat)mbInit();renderer.getDrawingBufferSize(MB.sz);const rt=mbTarget(MB.sz.x|0,MB.sz.y|0);
@@ -21314,6 +21317,242 @@ function fpsFrame(dt){const el=$('fps');if(!CFG.gfx.fps){el.hidden=true;return;}
 /* ---------------------------------------------------------------------------
    Graphics settings
 --------------------------------------------------------------------------- */
+/* ================= surface and light effects =================
+   One small layer on top of three.js' standard materials, shared by both games. Every material gets low mist that
+   hugs the ground; materials given a kind (fxK) also get:
+     road strip soil grass wall  procedural noise: normal map, roughness map, colour variation, cavity shading
+     leaf                        clumpy foliage with light glowing through it from behind (subsurface scattering)
+     car                         a sky-coloured rim at grazing angles (fresnel)
+     bed bridge                  water caustics: on the riverbed, and thrown up under the bridges
+     river pond puddle           moving water with a planar reflection
+   Ground kinds also get soft ambient occlusion under each car. All the noise comes from two tiling textures made here
+   at start-up. FX.q: 0 off, 1 low (no planar reflection, plain shadows, cheaper mist), 2 high. */
+const FX={q:2,on:false,t0:performance.now(),n:null,cau:null,blk:null,rt:null,cam:null,sun:null,hemi:null,scene:null,rend:null,cam0:null,sh:null,U:null,planes:[]};
+function fxNoise(N,seed,o0,oct,gain){     // tiling value noise, several octaves, 0..1
+  let s=seed;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;},H=new Float32Array(N*N);let a=1,tot=0;
+  for(let o=0;o<oct;o++){const P=o0<<o;if(P>N)break;const g=new Float32Array(P*P);for(let i=0;i<P*P;i++)g[i]=rnd();
+    for(let y=0;y<N;y++){const v=y*P/N,y0=v|0,y1=(y0+1)%P;let f=v-y0;f=f*f*(3-2*f);
+      for(let x=0;x<N;x++){const u=x*P/N,x0=u|0,x1=(x0+1)%P;let e=u-x0;e=e*e*(3-2*e);
+        const p=g[y0*P+x0],q=g[y0*P+x1],r=g[y1*P+x0],t=g[y1*P+x1];H[y*N+x]+=a*(p+(q-p)*e+(r-p)*f+(p-q-r+t)*e*f);}}
+    tot+=a;a*=gain;}
+  let lo=1e9,hi=-1e9;for(let i=0;i<N*N;i++){if(H[i]<lo)lo=H[i];if(H[i]>hi)hi=H[i];}for(let i=0;i<N*N;i++)H[i]=(H[i]-lo)/(hi-lo);return H;}
+function fxTex(D,N){const t=new TH.DataTexture(D,N,N,TH.RGBAFormat);t.wrapS=t.wrapT=TH.RepeatWrapping;t.magFilter=TH.LinearFilter;t.minFilter=TH.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t;}
+function fxTextures(){
+  // R,G: normal  B: height  A: broad patches (roughness and colour)
+  const N=256,h=fxNoise(N,11,8,5,0.62),p=fxNoise(N,77,4,5,0.55),D=new Uint8Array(N*N*4),c=v=>Math.max(0,Math.min(255,v*255));
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,dx=h[y*N+(x+1)%N]-h[y*N+(x+N-1)%N],dy=h[((y+1)%N)*N+x]-h[((y+N-1)%N)*N+x];
+    D[i*4]=c(0.5-dx*2.6);D[i*4+1]=c(0.5-dy*2.6);D[i*4+2]=c(h[i]);D[i*4+3]=c(p[i]);}
+  FX.n=fxTex(D,N);
+  // caustics: bright lines where neighbouring cells meet
+  const M=128,K=6,pt=[],E=new Uint8Array(M*M*4);let s=5;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+  for(let j=0;j<K;j++)for(let i=0;i<K;i++)pt.push([(i+0.15+rnd()*0.7)/K,(j+0.15+rnd()*0.7)/K]);
+  for(let y=0;y<M;y++)for(let x=0;x<M;x++){let a=9,b=9;const u=x/M,v=y/M;
+    for(const q of pt){let dx=Math.abs(u-q[0]),dy=Math.abs(v-q[1]);if(dx>0.5)dx=1-dx;if(dy>0.5)dy=1-dy;const d=Math.sqrt(dx*dx+dy*dy)*K;if(d<a){b=a;a=d;}else if(d<b)b=d;}
+    const w=Math.pow(Math.max(0,1-(b-a)*1.25),3),k=(y*M+x)*4;E[k]=E[k+1]=E[k+2]=c(w);E[k+3]=255;}
+  FX.cau=fxTex(E,M);
+  FX.blk=new TH.DataTexture(new Uint8Array([0,0,0,255]),1,1,TH.RGBAFormat);FX.blk.needsUpdate=true;}
+/* softer sun shadows: sharp where an object touches the ground, wider the further the shadow falls from it */
+function fxShadowChunk(){
+  const s=TH.ShaderChunk.shadowmap_pars_fragment,a=s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'),b=s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )',a);
+  if(a<0||b<0)return s;
+  return s.slice(0,a)+`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+      vec2 fxTx=vec2(1.0)/shadowMapSize;float fxA=6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));
+      float fxB=0.0,fxC=0.0;
+      for(int i=0;i<5;i++){float f=float(i),r=sqrt((f+0.5)/5.0)*5.0,g=fxA+f*2.39996;
+        float z=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(g),sin(g))*r*fxTx));if(z<shadowCoord.z){fxB+=z;fxC+=1.0;}}
+      float fxR=fxC>0.0?clamp((shadowCoord.z-fxB/fxC)*220.0,1.5,6.0):1.5;shadow=0.0;
+      for(int i=0;i<14;i++){float f=float(i),r=sqrt((f+0.5)/14.0)*fxR,g=fxA+f*2.39996;
+        shadow+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(g),sin(g))*r*fxTx,shadowCoord.z);}
+      shadow/=14.0;
+    `+s.slice(b);}
+const FX_HEAD=`
+varying vec3 vFxV;
+uniform float fxT;uniform vec4 fxMist;uniform vec3 fxMistC;uniform vec3 fxSunD;uniform vec3 fxSunC;uniform vec3 fxSky;uniform sampler2D fxNz;
+vec3 fxWP(){return cameraPosition+vFxV*mat3(viewMatrix);}
+float fxFog(vec3 W,out vec3 col){
+  vec3 V=W-cameraPosition;float L=length(V);vec3 d=V/max(L,0.001);L=min(L,700.0);
+  float h=fxMist.y,y0=max(cameraPosition.y-fxMist.z,0.0),dy=d.y*L,a=exp(-y0/h),od;
+  od=abs(dy)>0.02?a*h*(1.0-exp(-clamp(dy,-y0,1e4)/h))/dy*L:a*L;
+  vec2 dr=vec2(fxT*0.35,fxT*0.12);
+  #if FX_Q>1
+  float n=0.0;for(int i=0;i<3;i++){vec3 P=cameraPosition+d*min(L,140.0)*(0.2+0.33*float(i));n+=texture2D(fxNz,(P.xz+dr)*0.011).a+texture2D(fxNz,(P.xz-dr*1.7)*0.031+P.y*0.04).b*0.5;}n/=4.5;
+  #else
+  float n=texture2D(fxNz,(cameraPosition.xz+d.xz*min(L,90.0)*0.6+dr)*0.011).a;
+  #endif
+  od*=fxMist.x*mix(1.0,smoothstep(0.2,0.8,n)*2.0,fxMist.w);
+  col=fxMistC+fxSunC*0.16*pow(max(dot(d,fxSunD),0.0),6.0);
+  return min(0.8,1.0-exp(-od));}
+`;
+const FX_FOG=`#include <fog_fragment>
+#ifdef USE_FOG
+  {vec3 fxCol;float fxF=fxFog(fxWP(),fxCol);gl_FragColor.rgb=mix(gl_FragColor.rgb,fxCol,fxF);}
+#endif
+`;
+// per kind: tile sizes (fine, mid, broad, as 1/metres), normal strengths, colour variation, roughness variation, cavity depth
+const FX_GR={road:'1.3,0.17,0.021,0.36,0.06,0.24,0.34,0.4',strip:'0.8,0.13,0.018,0.28,0.10,0.22,0.42,0.3',soil:'0.6,0.11,0.017,1.0,0.6,0.55,0.1,0.75',
+  grass:'0.85,0.14,0.013,1.0,0.7,0.62,0.1,0.8',wall:'0.9,0.19,0.043,0.26,0.05,0.12,0.16,0.22',bed:'0.5,0.1,0.02,0.9,0.7,0.5,0.1,0.6',bridge:'0.8,0.17,0.045,0.32,0.08,0.18,0.18,0.3'};
+const FX_SURF=`
+  vec3 fxW=fxWP();float fxAO=1.0;mat3 fxVM=mat3(viewMatrix);
+#ifdef FX_TILE
+  {float P[8];P[0]=FXP0;P[1]=FXP1;P[2]=FXP2;P[3]=FXP3;P[4]=FXP4;P[5]=FXP5;P[6]=FXP6;P[7]=FXP7;
+   vec2 q=fxW.xz;vec3 tu=vec3(1.0,0.0,0.0),tv=vec3(0.0,0.0,1.0);
+  #ifdef FX_WALL
+   vec3 nw=normal*fxVM,an=abs(nw);if(an.y<0.6){if(an.x>an.z){q=fxW.zy;tu=vec3(0.0,0.0,1.0);}else q=fxW.xy;tv=vec3(0.0,1.0,0.0);}
+   fxAO*=an.y<0.6?mix(0.62,1.0,smoothstep(-0.1,1.3,fxW.y)):1.0;
+  #endif
+   vec4 a=texture2D(fxNz,q*P[0]),b=texture2D(fxNz,q*P[1]+0.37),c=texture2D(fxNz,q*P[2]+0.11);
+   vec2 n=((a.rg-0.5)*P[3]+(b.rg-0.5)*P[4])*clamp(fxSunD.y*1.9,0.3,1.0);normal=normalize(normal+fxVM*(tu*n.x+tv*n.y));
+   diffuseColor.rgb*=clamp(1.0+(c.a-0.5)*P[5]*1.5+(b.b-0.5)*P[5]+(a.b-0.5)*P[5]*0.6,0.3,1.8);
+   roughnessFactor=clamp(roughnessFactor-0.06+(b.a-0.5)*P[6]+(c.a-0.5)*P[6],0.08,1.0);
+   fxAO*=1.0-P[7]*(1.0-smoothstep(0.12,0.55,a.b))*0.8;}
+#endif
+#ifdef FX_GROUND
+  for(int i=0;i<4;i++){vec4 c=fxCar[i];vec2 s=fxCarS[i];if(s.x<=0.0)continue;vec2 d=fxW.xz-c.xy;d=vec2(d.x*c.z-d.y*c.w,d.x*c.w+d.y*c.z);
+    vec2 e=max(abs(d)-s*0.82,0.0);float k=1.0-0.78*exp(-dot(e,e)*7.0);fxAO*=k;diffuseColor.rgb*=mix(1.0,k,0.6);}
+#endif
+#ifdef FX_LEAF
+  {vec3 nw=normal*fxVM,an=abs(nw);vec2 q=an.y>max(an.x,an.z)?fxW.xz:(an.x>an.z?fxW.zy:fxW.xy);
+   vec4 a=texture2D(fxNz,q*0.36),b=texture2D(fxNz,q*1.15+0.4);vec3 r=vec3(a.r-0.5,a.b-0.5,a.g-0.5)*1.5+vec3(b.r-0.5,b.b-0.5,b.g-0.5)*0.9;
+   normal=normalize(normal+fxVM*r);diffuseColor.rgb*=0.62+a.b*0.5+b.b*0.32;fxAO=(0.5+0.5*smoothstep(-0.9,0.7,nw.y))*mix(0.55,1.0,smoothstep(0.2,0.65,a.b*0.6+b.b*0.4));}
+#endif
+#ifdef FX_WATER
+  vec4 fxw1=texture2D(fxNz,fxW.xz*0.07+vec2(fxT*0.011,fxT*0.017)),fxw2=texture2D(fxNz,fxW.xz*0.23-vec2(fxT*0.021,-fxT*0.013));
+  vec2 fxWn=((fxw1.rg-0.5)*0.30+(fxw2.rg-0.5)*0.20)*FX_WAVE;normal=normalize(fxVM*normalize(vec3(fxWn.x,1.0,fxWn.y)));
+  #ifdef FX_RIVER
+  float fxDp=smoothstep(0.0,0.24,0.5-abs(vUv.x-0.5));
+  #else
+  float fxDp=0.6;
+  #endif
+  diffuseColor.rgb=mix(vec3(0.075,0.105,0.075),vec3(0.018,0.045,0.05),fxDp);roughnessFactor=0.09;
+#endif
+`;
+const FX_CAUS=`
+uniform sampler2D fxCau;
+float fxCaustic(vec2 p){vec2 w=(texture2D(fxNz,p*0.13+fxT*0.006).rg-0.5)*0.35;
+  float a=texture2D(fxCau,p*0.21+w+vec2(fxT*0.021,fxT*0.013)).r,b=texture2D(fxCau,p*0.17-w+vec2(-fxT*0.017,fxT*0.019)+0.4).r;return min(a,b)*2.6+a*b;}
+`;
+const FX_REFL=`
+uniform sampler2D fxRef;uniform mat4 fxRM;uniform float fxRefOn;uniform float fxRefY;uniform float fxRS;
+vec3 fxMirror(vec3 W,vec2 n,float lod){vec4 c=fxRM*vec4(W,1.0);vec2 u=c.xy/c.w+n;vec3 r=texture2D(fxRef,clamp(u,0.002,0.998),lod).rgb;
+  return fxRS>0.5?pow(r,vec3(2.2)):r;}
+`;
+// after the lights: light through leaves, rims, caustics, reflections
+const FX_LIT=`
+  reflectedLight.indirectDiffuse*=fxAO;reflectedLight.indirectSpecular*=fxAO;reflectedLight.directDiffuse*=mix(1.0,fxAO,0.35);
+#ifdef FX_LEAF
+  {vec3 sv=normalize(fxVM*fxSunD);float bk=pow(clamp(dot(geometry.viewDir,-normalize(sv+normal*0.4)),0.0,1.0),2.5),wr=clamp(0.5-0.5*dot(normal,sv),0.0,1.0);
+   reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.15,1.25,0.55)*fxSunC*(bk*0.55+wr*0.09)*fxAO;}
+#endif
+#ifdef FX_GRASS
+  {vec3 sv=normalize(fxVM*fxSunD);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.1,1.2,0.6)*fxSunC*pow(clamp(dot(geometry.viewDir,-sv),0.0,1.0),3.0)*0.35;}
+#endif
+#ifdef FX_CAR
+  {float f=pow(1.0-clamp(dot(normal,geometry.viewDir),0.0,1.0),4.0);vec3 nw=normal*fxVM;float bs=pow(clamp(dot(geometry.viewDir,-normalize(fxVM*fxSunD)),0.0,1.0),2.0);
+   totalEmissiveRadiance+=(fxSky*0.34*smoothstep(-0.35,0.5,nw.y)+fxSunC*0.22*bs*smoothstep(-0.1,0.5,nw.y))*f;}
+#endif
+#ifdef FX_BED
+  {float dp=-0.6-fxW.y;if(dp>0.0)reflectedLight.directDiffuse+=diffuseColor.rgb*fxSunC*fxCaustic(fxW.xz)*0.55*smoothstep(0.0,0.25,dp)*exp(-dp*0.9);}
+#endif
+#ifdef FX_BRIDGE
+  {vec3 nw=normal*fxVM;float k=smoothstep(0.35,-0.3,fxW.y)*smoothstep(0.5,-0.2,nw.y);if(k>0.0)reflectedLight.directDiffuse+=diffuseColor.rgb*fxSunC*fxCaustic(fxW.xz+fxW.y*1.3)*0.28*k;}
+#endif
+#ifdef FX_GLOSS
+  if(fxRefOn>0.5&&abs(fxW.y-fxRefY)<0.2){vec3 up=normalize(fxVM*vec3(0.0,1.0,0.0));float f=0.04+0.96*pow(1.0-clamp(dot(up,geometry.viewDir),0.0,1.0),5.0);
+   vec2 wob=(texture2D(fxNz,fxW.xz*0.31).rg-0.5)*0.012;float g=1.0-smoothstep(0.35,1.0,roughnessFactor);
+   totalEmissiveRadiance+=fxMirror(fxW,wob,FX_GLOSS_LOD)*f*(FX_GLOSS+g*FX_GLOSS_G)*fxAO;}
+#endif
+#ifdef FX_WATER
+  {float f=0.02+0.98*pow(1.0-clamp(dot(normalize(fxVM*normalize(vec3(fxWn.x*0.5,1.0,fxWn.y*0.5))),geometry.viewDir),0.0,1.0),5.0);
+   vec3 r=mix(fxMistC*0.9,fxSky,clamp(normalize(cameraPosition-fxW).y*2.0,0.0,1.0));if(fxRefOn>0.5&&abs(fxW.y-fxRefY)<0.2)r=fxMirror(fxW,fxWn*0.35,0.6);
+   reflectedLight.directDiffuse+=fxSunC*vec3(0.55,0.75,0.6)*fxCaustic(fxW.xz)*0.05*(1.0-fxDp)*(1.0-f);
+   totalEmissiveRadiance+=r*f;diffuseColor.a=max(mix(0.42,0.96,fxDp),f);
+  #ifdef FX_PUDDLE
+   {float e=smoothstep(0.42,0.60,texture2D(fxNz,fxW.xz*0.09).a*0.7+texture2D(fxNz,fxW.xz*0.33).b*0.3+0.22*(1.0-smoothstep(0.35,0.5,max(abs(fxW.x+34.5)/8.5,abs(fxW.z)/12.6)))-0.05);
+    diffuseColor.a=e*max(0.38,f);totalEmissiveRadiance*=e;}
+  #endif
+  }
+#endif
+`;
+function fxDefs(k){const G=FX_GR[k];let d='#define FX_Q '+FX.q+'\n';if(!k)return d;
+  if(G){d+='#define FX_TILE\n'+G.split(',').map((v,i)=>'#define FXP'+i+' '+(v.indexOf('.')<0?v+'.0':v)).join('\n')+'\n';}
+  if(/^(road|strip|soil|grass)$/.test(k))d+='#define FX_GROUND\n';if(k==='wall'||k==='bridge')d+='#define FX_WALL\n';
+  if(k==='leaf')d+='#define FX_LEAF\n';if(k==='grass')d+='#define FX_GRASS\n';if(k==='car')d+='#define FX_CAR\n';if(k==='bed')d+='#define FX_BED\n';if(k==='bridge')d+='#define FX_BRIDGE\n';
+  if(FX.gloss&&FX.q>1&&(k==='road'||k==='strip'))d+='#define FX_GLOSS '+(k==='strip'?'0.40':'0.08')+'\n#define FX_GLOSS_G '+(k==='strip'?'0.45':'0.30')+'\n#define FX_GLOSS_LOD '+(k==='strip'?'2.2':'3.0')+'\n';
+  if(/^(river|pond|puddle)$/.test(k))d+='#define FX_WATER\n#define FX_WAVE '+(k==='puddle'?'0.12':k==='pond'?'0.7':'1.0')+'\n'+(k==='river'?'#define FX_RIVER\n':k==='puddle'?'#define FX_PUDDLE\n':'');
+  return d;}
+function fxCompile(sh){
+  if(!FX.q||!FX.on||this.isShaderMaterial||sh.vertexShader.indexOf('#include <fog_vertex>')<0)return;
+  const std=this.isMeshStandardMaterial,k=std?this.fxK||'':'',D=fxDefs(k);
+  Object.assign(sh.uniforms,FX.U);
+  sh.vertexShader='varying vec3 vFxV;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n\tvFxV=mvPosition.xyz;');
+  let f=sh.fragmentShader,H=FX_HEAD;
+  if(/FX_GROUND/.test(D))H+='uniform vec4 fxCar[4];uniform vec2 fxCarS[4];\n';
+  if(/FX_(BED|BRIDGE|WATER)\n/.test(D))H+=FX_CAUS;if(/FX_(GLOSS|WATER)/.test(D))H+=FX_REFL;
+  if(FX.q>1)f=f.replace('#include <shadowmap_pars_fragment>',FX.sh);
+  if(std)f=f.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+FX_SURF).replace('#include <aomap_fragment>','#include <aomap_fragment>'+FX_LIT);
+  f=f.replace('#include <fog_fragment>',FX_FOG).replace('void main() {',H+'void main() {');
+  sh.fragmentShader=D+f;}
+function fxInit(rend,scene,o){      // o: {gloss, q}
+  if(FX.on){FX.rend=rend;return;}
+  try{fxTextures();}catch(e){console.warn('surface effects off:',e);FX.q=0;return;}
+  const V=TH.Vector3;FX.rend=rend;FX.gloss=!!(o&&o.gloss);FX.sh=fxShadowChunk();FX.on=true;
+  FX.U={fxT:{value:0},fxMist:{value:new TH.Vector4(0,2.5,0,0.6)},fxMistC:{value:new V()},fxSunD:{value:new V(0,1,0)},fxSunC:{value:new V()},fxSky:{value:new V()},fxNz:{value:FX.n},fxCau:{value:FX.cau},
+    fxRef:{value:FX.blk},fxRM:{value:new TH.Matrix4()},fxRefOn:{value:0},fxRefY:{value:0},fxRS:{value:0},fxCar:{value:[0,1,2,3].map(()=>new TH.Vector4(0,0,1,0))},fxCarS:{value:[0,1,2,3].map(()=>new TH.Vector2())}};
+  const P=TH.Material.prototype,cp=P.copy;P.onBeforeCompile=fxCompile;P.customProgramCacheKey=function(){return FX.q&&FX.on&&!this.isShaderMaterial?'fx'+FX.q+(FX.gloss?'g':'')+(this.fxK||''):'';};
+  P.copy=function(s){cp.call(this,s);if(s.fxK)this.fxK=s.fxK;return this;};}
+function fxSetQ(q,scene){if(q===FX.q)return;FX.q=q;if(scene)scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});if(q<2&&FX.rt){FX.rt.dispose();FX.rt=null;}}
+function fxKind(m,k){if(m&&m.isMeshStandardMaterial&&m.fxK!==k){m.fxK=k;m.needsUpdate=true;}return m;}
+function fxCarTag(grp){grp.traverse(o=>{if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m&&!m.fxK)fxKind(m,'car');});});return grp;}
+/* every frame. o: {sun, hemi, fog, dark 0..1, low (sun near the horizon) 0..1, y0, cars:[{x,z,c,s,l,w}]} */
+function fxFrame(o){if(!FX.on||!FX.q)return;const U=FX.U;U.fxT.value=(performance.now()-FX.t0)/1000%3000;
+  U.fxSunD.value.copy(o.sun.position).sub(o.sun.target.position).normalize();
+  const s=o.sun.color,i=o.sun.intensity,h=o.hemi.color,j=o.hemi.intensity/0.38;U.fxSunC.value.set(s.r*i,s.g*i,s.b*i);U.fxSky.value.set(h.r*j,h.g*j,h.b*j);
+  {const g=o.pow||1;U.fxMistC.value.set(Math.pow(o.fog.r,g),Math.pow(o.fog.g,g),Math.pow(o.fog.b,g));}
+  U.fxMist.value.set(o.mist,o.low>0.5?3.2:2.4,o.y0||0,0.75);
+  for(let n=0;n<4;n++){const c=o.cars[n];if(c){U.fxCar.value[n].set(c.x,c.z,c.c,c.s);U.fxCarS.value[n].set(c.l,c.w);}else U.fxCarS.value[n].set(0,0);}}
+/* planar reflection: the scene seen from under the surface, at reduced size. hide: meshes that carry it. */
+const FXP={p:null,cp:null,q:null,t:null,u:null,l:null,sz:null};
+function fxPlanar(scene,cam,y,hide,o){
+  const U=FX.U;if(!FX.on)return;if(FX.q<2||FX.noPl){U.fxRefOn.value=0;return;}U.fxRefOn.value=0;if(cam.position.y<=y+0.05)return;
+  const R=FX.rend,srgb=!!(o&&o.srgb);U.fxRefY.value=y;U.fxRS.value=srgb?1:0;if(!FXP.p){FXP.p=new TH.Plane();FXP.cp=new TH.Vector4();FXP.q=new TH.Vector4();FXP.t=new TH.Vector3();FXP.u=new TH.Vector3();FXP.sz=new TH.Vector2();}
+  R.getDrawingBufferSize(FXP.sz);const mx=(o&&o.max)||640,k=Math.min(0.5,mx/Math.max(FXP.sz.x,FXP.sz.y)),w=Math.max(64,Math.round(FXP.sz.x*k/32)*32),h=Math.max(64,Math.round(FXP.sz.y*k/32)*32),gl2=R.capabilities.isWebGL2;
+  if(!FX.rt||FX.rt.width!==w||FX.rt.height!==h||FX.rt._s!==srgb){if(FX.rt)FX.rt.dispose();
+    FX.rt=new TH.WebGLRenderTarget(w,h,{type:!srgb&&gl2?TH.HalfFloatType:TH.UnsignedByteType,format:TH.RGBAFormat,generateMipmaps:gl2,minFilter:gl2?TH.LinearMipmapLinearFilter:TH.LinearFilter,encoding:srgb?TH.sRGBEncoding:TH.LinearEncoding});FX.rt._s=srgb;}
+  const c=FX.cam||(FX.cam=new TH.PerspectiveCamera());cam.updateMatrixWorld();
+  c.position.set(cam.position.x,2*y-cam.position.y,cam.position.z);
+  cam.getWorldDirection(FXP.t);FXP.t.y*=-1;FXP.u.set(0,1,0).applyQuaternion(cam.quaternion);FXP.u.y*=-1;
+  c.up.copy(FXP.u);c.lookAt(c.position.x+FXP.t.x,c.position.y+FXP.t.y,c.position.z+FXP.t.z);
+  c.near=cam.near;c.far=(o&&o.far)||cam.far;c.projectionMatrix.copy(cam.projectionMatrix);c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();
+  U.fxRM.value.set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+  // clip away everything below the surface (oblique near plane)
+  FXP.p.setComponents(0,1,0,-(y+0.02)).applyMatrix4(c.matrixWorldInverse);FXP.cp.set(FXP.p.normal.x,FXP.p.normal.y,FXP.p.normal.z,FXP.p.constant);
+  const e=c.projectionMatrix.elements,q=FXP.q;q.set((Math.sign(FXP.cp.x)+e[8])/e[0],(Math.sign(FXP.cp.y)+e[9])/e[5],-1,(1+e[10])/e[14]);FXP.cp.multiplyScalar(2/FXP.cp.dot(q));
+  e[2]=FXP.cp.x;e[6]=FXP.cp.y;e[10]=FXP.cp.z+1;e[14]=FXP.cp.w;c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+  const vis=hide.map(m=>m.visible);hide.forEach(m=>m.visible=false);const au=R.shadowMap.autoUpdate,old=R.getRenderTarget();R.shadowMap.autoUpdate=false;U.fxRef.value=FX.blk;
+  try{R.setRenderTarget(FX.rt);(R.__r0||R.render).call(R,scene,c);U.fxRef.value=FX.rt.texture;U.fxRefOn.value=1;}
+  catch(err){console.warn('planar reflection off:',err);FX.noPl=true;}
+  R.setRenderTarget(old);R.shadowMap.autoUpdate=au;hide.forEach((m,n)=>m.visible=vis[n]);}
+/* what everything in the world is made of, worked out from its texture or shape once the map is built */
+const FXW={river:null,ponds:[],water:[]};
+function fxTagWorld(){if(!FX.on)return;const K=new Map([[TEX.road,'road'],[TEX.road4,'road'],[TEX.asphalt,'road'],[TEX.grass,'grass'],[TEX.pasture,'grass'],[TEX.field,'grass'],[TEX.crop,'soil'],[TEX.plowed,'soil'],[TEX.orchard,'soil'],[TEX.gravel,'soil'],[TEX.dirt,'soil'],[TEX.sidewalk,'road'],[TEX.mud,'bed']]),fac=new Set(Object.values(MAT.facade));
+  world.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material))return;const m=o.material;if(!m.isMeshStandardMaterial)return;
+    if(m.map===TEX.water){FXW.water.push(o);if(m.transparent){FXW.river=o;fxKind(m,'river');m.metalness=0;}else{o.geometry.computeBoundingSphere();FXW.ponds.push(o);fxKind(m,'pond');m.metalness=0;}return;}
+    if(m.fxK)return;
+    if(m.map&&K.has(m.map))fxKind(m,K.get(m.map));
+    else if(o.isInstancedMesh&&/Sphere|Icosa|Cone|Polyhedron/.test(o.geometry.type))fxKind(m,'leaf');
+    else if(fac.has(m)||!m.map&&!m.transparent&&m.metalness<0.3&&m.roughness>0.62&&!m.emissiveIntensity)fxKind(m,'wall');
+    else if(!m.map&&!m.transparent&&m.metalness<0.3&&m.roughness>0.62&&m.emissive.getHex()===0)fxKind(m,'wall');});}
+function fxQual(){const d=CFG.gfx.detail;return d==='off'?0:d==='low'?1:d==='high'?2:IS_MOBILE?1:2;}
+function fxWorld(){if(!FX.on)return;fxSetQ(fxQual(),world);FX.U.fxRefOn.value=0;if(!FX.q)return;
+  const T=todNow||TOD.day,menu=!carObj3||MODE==='menu',L=T.lamps||0,cx=camera.position.x,cz=camera.position.z,near=[];
+  if(!menu)near.push([-1,{x:car.x,z:car.z,c:Math.cos(car.psi),s:Math.sin(car.psi),l:car.halfLen||2.3,w:car.halfWid||0.95}]);
+  for(const a of TRAFFIC.cars){if(!a.alive)continue;const d=(a.x-cx)**2+(a.z-cz)**2;if(d<3600)near.push([d,{x:a.x,z:a.z,c:Math.cos(a.psi),s:Math.sin(a.psi),l:a.halfLen||2.3,w:a.halfWid||0.95}]);}
+  near.sort((p,q)=>p[0]-q[0]);
+  fxFrame({sun,hemi,fog:world.fog.color,pow:MB.ok&&(MB.amt>0||CFG.gfx.look!=='classic')?1.9:1,mist:0.0009+0.0016*Math.min(1,L*1.4),low:L>0.1&&L<0.9?1:0,y0:0,cars:near.slice(0,4).map(e=>e[1])});
+  // reflections only while water is close enough to matter; the nearest body gets them
+  if(FX.q>1&&FXW.river){let y=null,d=Math.abs(cx-riverX(cz))-RIVER.hw;if(d<230)y=-0.6;else d=230;
+    for(const p of FXW.ponds){const q=Math.hypot(p.position.x-cx,p.position.z-cz)-p.geometry.boundingSphere.radius;if(q<Math.min(d,140)){d=q;y=p.position.y;}}
+    if(y!=null){const cine=MB.ok&&(MB.amt>0||CFG.gfx.look!=='classic');fxPlanar(world,camera,y,FXW.water,{srgb:!cine,far:Math.min(camera.far,900),max:640});}}}
 const VIEW_DIST={short:[220,1000],normal:[300,1700],far:[420,2600]};
 function applyGfx(){
   const g=CFG.gfx;
@@ -21458,6 +21697,8 @@ function renderSettings(){
   const body=$('setBody'),g=CFG.gfx;let h='';
   if(settingsTab==='graphics'){
     h+=seg('shadows','Shadows',[['off','Off'],['low','Low'],['high','High']],g.shadows);
+    h+=seg('detail','Surface and light detail',[['off','Off'],['low','Low'],['high','High']],['off','low','high'][fxQual()]);
+    h+='<p class="snote">Surface texture, ground mist, light through leaves and water. High adds soft shadows and mirror reflections on the river and ponds. Lower it if the game runs slowly.</p>';
     h+=seg('scale','Resolution',[['auto','Auto'],['low','Low'],['medium','Medium'],['high','High'],['max','Max']],g.scale);
     h+=seg('distance','View distance',[['short','Short'],['normal','Normal'],['far','Far']],g.distance);
     h+=seg('fov','Field of view',[[50,'50°'],[56,'56°'],[62,'62°'],[70,'70°']],+g.fov);
@@ -21711,7 +21952,7 @@ async function boot(){
   const todo=TR_BUILD_Q.filter(k=>PRESETS[k]&&!TPL[k]).length;let built=0;
   for(;;){loadSet(0.38+0.42*(todo?built/todo:1),'Traffic and police cars '+Math.min(built+1,todo)+' of '+todo);await loadYield();if(!trBuildNext())break;built++;}
   loadSet(0.81,'Compiling shaders');await loadYield();
-  trWarm();try{menuCamera(0);renderer.compile(world,camera);}catch(e){}
+  fxTagWorld();trWarm();try{menuCamera(0);renderer.compile(world,camera);}catch(e){}
   // every engine recording: wait until they're all downloaded and decoded (a failed one is retried; after 90 s the game
   // starts anyway and the rest keep loading in the background, so a slow or blocked connection can't hang it)
   loadSet(0.84,'Engine sounds');const t0=performance.now();
