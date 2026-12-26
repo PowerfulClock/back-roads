@@ -14019,7 +14019,7 @@ function initRenderer(){
   world.fog=new TH.Fog(0xd2dfe8,5000,14000);
   camera=new TH.PerspectiveCamera(50,1,5,16000);cam=camera;
   skyDome=new TH.Mesh(new TH.SphereGeometry(12000,24,16),new TH.MeshBasicMaterial({map:TEX.sky,side:TH.BackSide,fog:false}));
-  world.add(skyDome);
+  world.add(skyDome);initSunDisc();
   hemi=new TH.HemisphereLight(0xa8c4dd,0x4a4436,0.38);world.add(hemi);
   sun=new TH.DirectionalLight(0xffeacd,1.25);sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.02;
@@ -14027,6 +14027,27 @@ function initRenderer(){
   setShadowSpan(60);
   resize();window.addEventListener('resize',resize);
 }
+/* the sun (or the moon) you can see: a disc and a glow fixed to the sky in the direction the light comes from, so
+   it always agrees with the shadows. Buildings and trees hide it. */
+const SUND={};
+function initSunDisc(){
+  const tex=f=>{const t=canvasTex(256,256,(x,w,h)=>{x.clearRect(0,0,w,h);f(x);},false);return t;};
+  const rad=(x,st)=>{const g=x.createRadialGradient(128,128,0,128,128,127);st.forEach(([p,a])=>g.addColorStop(p,'rgba(255,255,255,'+a+')'));x.fillStyle=g;x.fillRect(0,0,256,256);};
+  const mk=(t,add)=>{const o=new TH.Sprite(new TH.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,blending:add?TH.AdditiveBlending:TH.NormalBlending}));o.renderOrder=-1;skyDome.add(o);return o;};
+  SUND.glow=mk(tex(x=>rad(x,[[0,0.75],[0.08,0.5],[0.2,0.2],[0.45,0.06],[1,0]])),true);
+  SUND.disc=mk(tex(x=>rad(x,[[0,1],[0.86,1],[0.97,0],[1,0]])),true);
+  SUND.moon=mk(tex(x=>{rad(x,[[0,1],[0.93,1],[0.98,0],[1,0]]);x.globalCompositeOperation='source-atop';
+    [[95,100,34],[150,84,22],[140,150,40],[88,165,18],[180,130,16]].forEach(([a,b,q])=>{const g=x.createRadialGradient(a,b,0,a,b,q);g.addColorStop(0,'rgba(120,128,150,.5)');g.addColorStop(1,'rgba(120,128,150,0)');x.fillStyle=g;x.fillRect(0,0,256,256);});}),false);}
+/* p: direction; col, k: the light's colour and strength (0..1); moon: draw the moon instead */
+function setSunDisc(p,col,k,moon){if(!SUND.disc)return;const L=Math.hypot(p[0],p[1],p[2]),R=11000,low=1-clamp(p[1]/L/0.45,0,1);
+  [SUND.glow,SUND.disc,SUND.moon].forEach(o=>o.position.set(p[0]/L*R,p[1]/L*R,p[2]/L*R));
+  SUND.disc.visible=SUND.glow.visible=!moon&&k>0.01;SUND.moon.visible=!!moon&&k>0.01;
+  const warm=c=>{c.setHex(col);const w=1+1.6*low*low;c.g=Math.pow(c.g,w);c.b=Math.pow(c.b,w*1.3);return c;};
+  warm(SUND.disc.material.color).lerp(_white,0.5*(1-low)*(1-low)).multiplyScalar(2.6-2.0*low);SUND.disc.material.opacity=k;
+  SUND.disc.scale.setScalar(R*(0.036+0.014*low));                       // it looks bigger near the horizon
+  warm(SUND.glow.material.color);SUND.glow.material.opacity=(0.55+0.3*low)*k;SUND.glow.scale.setScalar(R*(0.62+0.3*low));
+  SUND.moon.material.color.setHex(0xdfe6f5);SUND.moon.material.opacity=k;SUND.moon.scale.setScalar(R*0.042);}
+const _white=new THREE.Color(1,1,1);
 function setShadowSpan(d){const sc=sun.shadow.camera;sc.left=-d;sc.right=d;sc.top=d;sc.bottom=-d;sc.near=1;sc.far=d*6;sc.updateProjectionMatrix();}
 function resize(){const w=stage.clientWidth||window.innerWidth,h=stage.clientHeight||window.innerHeight;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -17322,7 +17343,7 @@ function trVisual(a,paintHex){
   const sp=(m,x,y,z,s)=>{const o=new TH.Sprite(m);o.position.set(x,y,z);o.scale.setScalar(s);o.visible=false;root.add(o);return o;};
   a.glow={head:[sp(G.head,F.x+0.05,F.y,-F.z+0.18,0.9),sp(G.head,F.x+0.05,F.y,F.z-0.18,0.9)],tail:[sp(G.tail,Rr.x-0.05,Rr.y,-Rr.z+0.15,0.5),sp(G.tail,Rr.x-0.05,Rr.y,Rr.z-0.15,0.5)],
     amb:[sp(G.amber,F.x+0.02,F.y-0.02,-F.z,0.45),sp(G.amber,F.x+0.02,F.y-0.02,F.z,0.45),sp(G.amber,Rr.x-0.03,Rr.y,-Rr.z,0.45),sp(G.amber,Rr.x-0.03,Rr.y,Rr.z,0.45)]};
-  const pool=new TH.Mesh(G.poolGeo,G.pool);pool.position.set(F.x+0.6,0.05,0);pool.scale.set(16,1,6.5);pool.visible=false;pool.renderOrder=2;root.add(pool);a.glow.pool=pool;
+  const poolM=G.pool.clone(),pool=new TH.Mesh(G.poolGeo,poolM);mats.push(poolM);pool.position.set(F.x+0.6,0.05,0);pool.scale.set(16,1,6.5);pool.visible=false;pool.renderOrder=2;root.add(pool);a.glow.pool=pool;
   a.root=root;a.mats=mats;
 }
 function trSync(a,dt,force){
@@ -17342,13 +17363,16 @@ function trSync(a,dt,force){
   const on=((TRAFFIC.t*1.5+a.blink)%1)<0.5;const L=(a.sigL||a.hazard)&&on&&!a.burnt,R=(a.sigR||a.hazard)&&on&&!a.burnt;
   if(a.ambM[0])a.ambM[0].emissiveIntensity=L?3.4:0.45;if(a.ambM[1])a.ambM[1].emissiveIntensity=R?3.4:0.45;
   const night=LIGHTS.on,gl=a.glow,near=dc<320;
-  gl.head.forEach(s=>{s.visible=lit&&near;s.scale.setScalar(a.high?1.7:0.9);});
+  a.lit=lit;
+  // glare off the lamps: only seen from in front, strongest looking straight into them
+  const hf=clamp(((cx-a.x)*Math.cos(a.psi)-(cz-a.z)*Math.sin(a.psi))/Math.max(1,dc),0,1);
+  gl.head.forEach(s=>{s.visible=lit&&near&&hf>0.12;s.scale.setScalar((0.12+0.42*hf*hf)*(a.high?1.7:1)*(1+Math.min(1,dc/160)));});
   gl.tail.forEach(s=>{s.visible=(lit||braking&&night)&&near;s.scale.setScalar(braking?0.75:0.45);});
   // the flare shows at night, and in daylight too wherever the model has no amber lamp of its own (red rear signals)
   const T=a.tpl,fF=night||!T.ambFront,fR=night||!T.ambRear;
   gl.amb[0].visible=fF&&L&&near;gl.amb[1].visible=fF&&R&&near;gl.amb[2].visible=fR&&L&&near;gl.amb[3].visible=fR&&R&&near;
   if(!T.ambRear){gl.amb[2].material=gl.amb[3].material=TRG.amber;}
-  gl.pool.visible=lit&&dc<200;if(gl.pool.visible)gl.pool.scale.set(a.high?28:16,1,a.high?8:6.5);
+  gl.pool.material.opacity=0.3*(1-(a.bmW||0));gl.pool.visible=lit&&dc<320&&gl.pool.material.opacity>0.01;if(gl.pool.visible)gl.pool.scale.set(a.high?28:16,1,a.high?8:6.5);
   if(a.unit||a.ghostUnit||a.lensM&&a.lensM.blue)policeVisual(a);
 }
 
@@ -21480,9 +21504,26 @@ function fxDefs(k){const G=FX_GR[k];let d='#define FX_Q '+FX.q+'\n';if(!k)return
   if(FX.gloss&&FX.q>1&&(k==='road'||k==='strip'))d+='#define FX_GLOSS '+(k==='strip'?'0.40':'0.08')+'\n#define FX_GLOSS_G '+(k==='strip'?'0.45':'0.30')+'\n#define FX_GLOSS_LOD '+(k==='strip'?'2.2':'3.0')+'\n';
   if(/^(river|pond|puddle)$/.test(k))d+='#define FX_WATER\n#define FX_WAVE '+(k==='puddle'?'0.12':k==='pond'?'0.7':'1.0')+'\n'+(k==='river'?'#define FX_RIVER\n':k==='puddle'?'#define FX_PUDDLE\n':'');
   return d;}
+/* traffic headlights: two beams per car with the same colour, reach, cone and falloff as the player's own pair of
+   spotlights (buildLightRig), put through the same surface lighting. Worked out here rather than with real lights so
+   that the number of cars can change without recompiling every shader. Works at every Detail setting. */
+const FX_BEAM_N=8,FX_BEAM_P=`
+uniform vec4 fxBa[${8}];uniform vec4 fxBb[${8}];uniform int fxBn;
+`,FX_BEAM=`
+  for(int i=0;i<${8};i++){if(i>=fxBn)break;vec4 A=fxBa[i],B=fxBb[i];vec3 bw=cameraPosition+vFxV*mat3(viewMatrix);
+    vec2 bd=bw.xz-A.xy;float along=bd.x*A.z-bd.y*A.w-B.x;if(along<0.0||along>B.z||abs(bd.x*A.w+bd.y*A.z)>along*0.62+1.5)continue;
+    for(int k=0;k<2;k++){float sd=k==0?-1.0:1.0;vec3 bp=vec3(A.x+B.x*A.z+sd*0.62*A.w,0.72,A.y-B.x*A.w+sd*0.62*A.z);
+      vec3 ax=normalize(vec3(22.3*A.z+sd*0.78*A.w,-1.32,-22.3*A.w+sd*0.78*A.z)),lv=bp-bw;float ld=length(lv);vec3 ln=lv/ld;float ca=dot(-ln,ax);
+      if(ca>0.88699){IncidentLight bl;bl.color=vec3(1.0,0.949,0.863)*B.y*smoothstep(0.88699,0.97676,ca)*punctualLightIntensityToIrradianceFactor(ld,B.z,1.3);
+        bl.direction=normalize((viewMatrix*vec4(ln,0.0)).xyz);bl.visible=true;RE_Direct(bl,geometry,material,reflectedLight);}}}
+`;
 function fxCompile(sh){
-  if(!FX.q||!FX.on||this.isShaderMaterial||sh.vertexShader.indexOf('#include <fog_vertex>')<0)return;
-  const std=this.isMeshStandardMaterial,k=std?this.fxK||'':'',D=fxDefs(k);
+  if(!FX.on||this.isShaderMaterial||sh.vertexShader.indexOf('#include <fog_vertex>')<0)return;
+  const std=this.isMeshStandardMaterial;
+  if(std){sh.fragmentShader=sh.fragmentShader.replace('void main() {',FX_BEAM_P+'void main() {').replace('#include <lights_fragment_end>',FX_BEAM+'#include <lights_fragment_end>');
+    if(!FX.q){Object.assign(sh.uniforms,FX.U);sh.fragmentShader='varying vec3 vFxV;\n'+sh.fragmentShader;sh.vertexShader='varying vec3 vFxV;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n\tvFxV=mvPosition.xyz;');}}
+  if(!FX.q)return;
+  const k=std?this.fxK||'':'',D=fxDefs(k);
   Object.assign(sh.uniforms,FX.U);
   sh.vertexShader='varying vec3 vFxV;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n\tvFxV=mvPosition.xyz;');
   let f=sh.fragmentShader,H=FX_HEAD;
@@ -21497,8 +21538,9 @@ function fxInit(rend,scene,o){      // o: {gloss, q}
   try{fxTextures();}catch(e){console.warn('surface effects off:',e);FX.q=0;return;}
   const V=TH.Vector3;FX.rend=rend;FX.gloss=!!(o&&o.gloss);FX.sh=fxShadowChunk();FX.on=true;
   FX.U={fxT:{value:0},fxMist:{value:new TH.Vector4(0,2.5,0,0.6)},fxMistC:{value:new V()},fxSunD:{value:new V(0,1,0)},fxSunC:{value:new V()},fxSky:{value:new V()},fxNz:{value:FX.n},fxCau:{value:FX.cau},
-    fxRef:{value:FX.blk},fxRM:{value:new TH.Matrix4()},fxRefOn:{value:0},fxRefY:{value:0},fxRS:{value:0},fxCar:{value:[0,1,2,3].map(()=>new TH.Vector4(0,0,1,0))},fxCarS:{value:[0,1,2,3].map(()=>new TH.Vector2())}};
-  const P=TH.Material.prototype,cp=P.copy;P.onBeforeCompile=fxCompile;P.customProgramCacheKey=function(){return FX.q&&FX.on&&!this.isShaderMaterial?'fx'+FX.q+(FX.gloss?'g':'')+(this.fxK||''):'';};
+    fxRef:{value:FX.blk},fxRM:{value:new TH.Matrix4()},fxRefOn:{value:0},fxRefY:{value:0},fxRS:{value:0},fxCar:{value:[0,1,2,3].map(()=>new TH.Vector4(0,0,1,0))},fxCarS:{value:[0,1,2,3].map(()=>new TH.Vector2())},
+    fxBn:{value:0},fxBa:{value:Array.from({length:FX_BEAM_N},()=>new TH.Vector4())},fxBb:{value:Array.from({length:FX_BEAM_N},()=>new TH.Vector4())}};
+  const P=TH.Material.prototype,cp=P.copy;P.onBeforeCompile=fxCompile;P.customProgramCacheKey=function(){return FX.on&&!this.isShaderMaterial&&(FX.q||this.isMeshStandardMaterial)?'fx'+FX.q+(FX.gloss?'g':'')+(this.fxK||''):'';};
   P.copy=function(s){cp.call(this,s);if(s.fxK)this.fxK=s.fxK;return this;};}
 function fxSetQ(q,scene){if(q===FX.q)return;FX.q=q;if(scene)scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});if(q<2&&FX.rt){FX.rt.dispose();FX.rt=null;}}
 function fxKind(m,k){if(m&&m.isMeshStandardMaterial&&m.fxK!==k){m.fxK=k;m.needsUpdate=true;}return m;}
@@ -21543,10 +21585,19 @@ function fxTagWorld(){if(!FX.on)return;const K=new Map([[TEX.road,'road'],[TEX.r
     else if(fac.has(m)||!m.map&&!m.transparent&&m.metalness<0.3&&m.roughness>0.62&&!m.emissiveIntensity)fxKind(m,'wall');
     else if(!m.map&&!m.transparent&&m.metalness<0.3&&m.roughness>0.62&&m.emissive.getHex()===0)fxKind(m,'wall');});}
 function fxQual(){const d=CFG.gfx.detail;return d==='off'?0:d==='low'?1:d==='high'?2:IS_MOBILE?1:2;}
-function fxWorld(){if(!FX.on)return;fxSetQ(fxQual(),world);FX.U.fxRefOn.value=0;if(!FX.q)return;
+/* the cars whose beams matter most right now: nearest lit patch of road first. One dropping off the list fades out
+   into the simple patch of light that distant cars use, so nothing pops. */
+function fxBeams(){const U=FX.U,cx=camera.position.x,cz=camera.position.z,L=[];
+  for(const a of TRAFFIC.cars){a.bmW=0;if(!LIGHTS.on||!a.lit||!a.root.visible)continue;
+    const c=Math.cos(a.psi),s=Math.sin(a.psi),d=Math.hypot(a.x+c*12-cx,a.z-s*12-cz);if(d<190)L.push([d,a,c,s]);}
+  L.sort((p,q)=>p[0]-q[0]);const N=Math.min(FX_BEAM_N,FX.q>1?8:IS_MOBILE?3:5),end=L.length>N?L[N][0]:190;let n=0;
+  for(const [d,a,c,s] of L){if(n>=N)break;const w=clamp((end-d)/14,0,1)*(a.alpha==null?1:a.alpha);if(w<=0.01)continue;a.bmW=w;
+    U.fxBa.value[n].set(a.x,a.z,c,s);U.fxBb.value[n].set((a.halfLen||2.3)-0.3,2.6*LIGHTS.dim*(a.high?1.6:1)*w,a.high?95:70,0);n++;}
+  U.fxBn.value=n;}
+function fxWorld(){if(!FX.on)return;fxSetQ(fxQual(),world);fxBeams();FX.U.fxRefOn.value=0;if(!FX.q)return;
   const T=todNow||TOD.day,menu=!carObj3||MODE==='menu',L=T.lamps||0,cx=camera.position.x,cz=camera.position.z,near=[];
   if(!menu)near.push([-1,{x:car.x,z:car.z,c:Math.cos(car.psi),s:Math.sin(car.psi),l:car.halfLen||2.3,w:car.halfWid||0.95}]);
-  for(const a of TRAFFIC.cars){if(!a.alive)continue;const d=(a.x-cx)**2+(a.z-cz)**2;if(d<3600)near.push([d,{x:a.x,z:a.z,c:Math.cos(a.psi),s:Math.sin(a.psi),l:a.halfLen||2.3,w:a.halfWid||0.95}]);}
+  for(const a of TRAFFIC.cars){if(!a.alive||a.alpha<0.5)continue;const d=(a.x-cx)**2+(a.z-cz)**2;if(d<3600)near.push([d,{x:a.x,z:a.z,c:Math.cos(a.psi),s:Math.sin(a.psi),l:a.halfLen||2.3,w:a.halfWid||0.95}]);}
   near.sort((p,q)=>p[0]-q[0]);
   fxFrame({sun,hemi,fog:world.fog.color,pow:MB.ok&&(MB.amt>0||CFG.gfx.look!=='classic')?1.9:1,mist:0.0009+0.0016*Math.min(1,L*1.4),low:L>0.1&&L<0.9?1:0,y0:0,cars:near.slice(0,4).map(e=>e[1])});
   // reflections only while water is close enough to matter; the nearest body gets them
@@ -21573,16 +21624,16 @@ function setDriveView(){const d=VIEW_DIST[CFG.gfx.distance]||VIEW_DIST.normal;wo
 function gradSky(stops,stars){return canvasTex(stars?1024:8,512,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);stops.forEach(([p,c])=>g.addColorStop(p,c));x.fillStyle=g;x.fillRect(0,0,w,h);
   if(stars){for(let i=0;i<1400;i++){const y=Math.pow(Math.random(),1.6)*h*0.55,a=0.25+Math.random()*0.75;x.fillStyle='rgba(235,240,255,'+a.toFixed(2)+')';const s=Math.random()<0.06?2:1;x.fillRect(Math.random()*w,y,s,s);}}},false);}
 const TOD={
-  day:{sky:()=>TEX.sky,sun:[0xffeacd,1.25],sunPos:[-60,90,40],hemi:[0xa8c4dd,0x4a4436,0.38],fog:0xd2dfe8,exp:0.92,lamps:0,windows:0,carLights:false},
+  day:{sky:()=>TEX.sky,sun:[0xffeacd,1.95],sunPos:[-94,37,49],hemi:[0xa8c4dd,0x4a4436,0.46],fog:0xd2dfe8,exp:0.92,lamps:0,windows:0,carLights:false},
   sunrise:{sky:()=>gradSky([[0,'#2c4a7e'],[0.45,'#7e8fb5'],[0.72,'#e6a98a'],[0.88,'#f7c88d'],[1,'#f3d9b6']]),sun:[0xffb983,0.95],sunPos:[95,16,-30],hemi:[0x9fb0cf,0x4d4036,0.32],fog:0xe0c3ab,exp:0.98,lamps:0.6,windows:0.35,carLights:true},
   sunset:{sky:()=>gradSky([[0,'#283c6e'],[0.42,'#6d5c8e'],[0.7,'#e0806a'],[0.86,'#f2a066'],[1,'#f6c48a']]),sun:[0xff9a5e,0.9],sunPos:[-95,14,30],hemi:[0xa596b8,0x4a3a30,0.3],fog:0xd5a088,exp:0.98,lamps:0.75,windows:0.55,carLights:true},
-  night:{sky:()=>gradSky([[0,'#03060f'],[0.55,'#0a1226'],[0.85,'#141d33'],[1,'#1d2740']]),sun:[0x9fb4e6,0.1],sunPos:[-50,80,-60],hemi:[0x2a3a5c,0x0a0a10,0.11],fog:0x0a0f1c,exp:1.0,lamps:1,windows:1,carLights:true,stars:true}};
+  night:{sky:()=>gradSky([[0,'#03060f'],[0.55,'#0a1226'],[0.85,'#141d33'],[1,'#1d2740']]),sun:[0x9fb4e6,0.1],sunPos:[-84,35,-64],hemi:[0x2a3a5c,0x0a0a10,0.11],fog:0x0a0f1c,exp:1.0,lamps:1,windows:1,carLights:true,stars:true}};
 const SKYCACHE={};let todNow=null;
 function applyTOD(){if(NET.on&&typeof netCycleNow==='function'){if(!STARS)applyTODPreset();applyTODCycle(netCycleNow(),NET_CYCLE/60000);return;}applyTODPreset();}
 function applyTODPreset(){const name=TOD[CFG.play.tod]?CFG.play.tod:'day',T=TOD[name];todNow=T;
   const sky=SKYCACHE[name]||(SKYCACHE[name]=T.sky());skyDome.material.map=sky;skyDome.material.needsUpdate=true;
   sun.color.setHex(T.sun[0]);sun.intensity=T.sun[1];hemi.color.setHex(T.hemi[0]);hemi.groundColor.setHex(T.hemi[1]);hemi.intensity=T.hemi[2];
-  world.fog.color.setHex(T.fog);renderer.toneMappingExposure=T.exp;
+  world.fog.color.setHex(T.fog);renderer.toneMappingExposure=T.exp;setSunDisc(T.sunPos,T.sun[0],1,!!T.stars);
   Object.values(MAT.facade).forEach(m=>m.emissiveIntensity=T.windows);
   MAT.lampHead.emissiveIntensity=T.lamps?2.4*T.lamps:0;
   LIGHTS.on=T.carLights;LIGHTS.dim=name==='night'?1:0.75;
@@ -21619,6 +21670,7 @@ function applyTODCycle(m,cycle){const half=cycle/2,th=Math.PI*m/half,e=Math.sin(
   if(sunI>=moonI){pos=[sx,Math.max(10,sy),sz];col=e>0.06?lerpHex(A.sun,B.sun,t):G.sun;I=sunI;}
   else{pos=[-sx,Math.max(10,-sy),-sz+40];col=K.night.sun;I=moonI;}
   sun.color.setHex(col);sun.intensity=I;
+  if(sunI>=moonI)setSunDisc([sx,sy,sz],col,smooth01((e+0.1)/0.12),false);else setSunDisc(pos,col,smooth01((-e-0.1)/0.12),true);
   hemi.color.setHex(lerpHex(A.hs,B.hs,t));hemi.groundColor.setHex(lerpHex(A.hg,B.hg,t));hemi.intensity=L(A.hi,B.hi);
   world.fog.color.setHex(lerpHex(A.fog,B.fog,t));renderer.toneMappingExposure=L(A.exp,B.exp);
   const lamps=L(A.lamps,B.lamps),win=L(A.win,B.win);
