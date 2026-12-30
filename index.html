@@ -16021,7 +16021,7 @@ function playerPedals(h){
      travelling. They pull the same way as a driver putting on opposite lock, so that goes on faster too. */
   let L1=lock,self=0;
   if(v>1.5&&car.u>1){const back=Math.atan2(car.v-car.b*car.yr,car.u),front=Math.atan2(car.v+car.a*car.yr,car.u),k=clamp((Math.abs(back)-0.06)/0.08,0,1);   // which way each end is going; nothing changes until the back is really stepping out
-    self=Math.max(k,car.spec.drive==='fwd'?0:clamp((car.srT||0)/TYRE_SP-1.2,0,1))*front*0.9;if(want*back>0){L1=Math.max(lock,lerp(lock,Math.min(0.58,Math.abs(front)+0.16),k));rate+=2.4*k;}}
+    self=Math.max(k,car.spec.drive==='fwd'?0:clamp((car.srT||0)/TYRE_SP-1.2,0,1))*front;if(want*back>0){L1=Math.max(lock,lerp(lock,Math.min(0.58,Math.abs(front)+0.16),k));rate+=2.4*k;}}
   car.steer+=clamp(clamp(want*L1+(1-Math.min(1,Math.abs(want)))*self,-0.58,0.58)-car.steer,-rate*h,rate*h);
 }
 /* ---- hybrid control computer (one per car, in car.hy) ----
@@ -16132,6 +16132,8 @@ function tyre(k,al,t,B){
   const r=Math.sqrt(q*q+b*b),cx=q/r,cy=b/r,gy=Math.sin(1.35*Math.atan(TYRE_T0*r));
   const g=r<=1?gy:gy*cy*cy+Math.max(0.70,1-0.30*(r-1)*TYRE_SP/0.90)*cx*cx;
   TYRE_Y=(al<0?-1:1)*g*cy;return sx*g*cx;}
+/* how much better the road grips under one side of a car than the other at this spot, -1 to 1 */
+const roadLR=(x,z)=>Math.sin(x*0.61+z*0.47)*Math.sin(x*0.23-z*0.31+1.7);
 /* the other way round: something is asking the tyre for a push (a brake, or a coupling that slips) and the wheel finds the
    slip that gives it. A tyre that is cornering as well has to slip further for the same push, which leaves it less to corner
    with. w: the share of its grip asked for; if it hasn't got that much, ABS (or the coupling) holds it at its peak. */
@@ -16527,8 +16529,9 @@ function stepDynamics(h){
   const pullL=fl?((fl[0]?1:0)+(fl[2]?1:0))-((fl[1]?1:0)+(fl[3]?1:0)):0;
   /* (drag strip game) the two driven tyres never push quite the same once they spin: the driveshaft's torque reaction
      loads one side, a limited-slip diff sends torque to the other, and no two tyres grip alike (wear, pressure, the
-     rubber on the road). While they grip none of it matters; past peak slip it yaws the car and the driver has to
-     catch it with the wheel. */
+     rubber on the road). Nor is the road the same under both: worn wheel tracks, patches and dust come and go every few
+     yards. While they grip none of it matters; past peak slip it yaws the car, so the tail wanders about and the driver
+     has to catch it with the wheel. */
   let MzD=0;
   if(inGear&&FxD*(dirSign||1)>0){
     const over=clamp((Math.abs(sr)-SP)/SP,0,1);
@@ -16536,7 +16539,10 @@ function stepDynamics(h){
       const lsd=drive==='fwd'?(/type r|elantra n|gti|focus rs|golf r/i.test(n)?0.35:0.12):(c.hp>=300?0.45:0.15);
       if(car.muLR==null){const hs=Math.sin((n.length*7.3+(c.hp||0)*0.11+(c.weight||0)*0.013)*127.1+311.7)*43758.5453;car.muLR=0.10*(2*(hs-Math.floor(hs))-1);}
       const Ft=Math.abs(FxD),Tds=Math.abs(Tin)/Math.max(1,c.fd),dNlr=(P.rollK||0)*(drive==='fwd'?0:1)*Tds/trk;
-      MzD=(-(lsd*muX*dNlr*over)*trk/2-(drive==='fwd'?0.03*Ft*over*(1+lsd):0)+car.muLR*Ft*0.5*over*trk/2*(drive==='fwd'?-1:1))*(dirSign||1);}}
+      /* turning, the weight sits on the outside tyres, so with both driven wheels spinning together (a limited-slip diff) the
+         outside one pushes harder and swings the car into the turn. An open diff just spins the inside one. */
+      const Mt=lsd*Ft/Math.max(1,Nd)*0.45*m*car.ay*car.h;
+      MzD=(-(lsd*muX*dNlr*over)*trk/2+Mt*over-(drive==='fwd'?0.03*Ft*over*(1+lsd):0)+(car.muLR+0.5*roadLR(car.x,car.z))*Ft*0.5*over*trk/2*(drive==='fwd'?-1:1))*(dirSign||1);}}
   car.fxdPrev=Math.abs(FxD);car.fxd=FxD;
   const Mz=car.a*FbyF-car.b*FyR+MzD+MzE+pullL*0.012*Gm*Math.min(1,Math.abs(car.u)/8)*Math.sign(car.u);
   /* at (nearly) a standstill the brakes hold the car by static friction: up to the calipers' clamp on the undriven
