@@ -15598,6 +15598,10 @@ function stratOf(){return STRAT[car.mode]?car.mode:car.emerg?'sport':'normal';} 
    sag: torque the computer takes out while the clutches slip; cut: the most it can take out to soak up the engine's own
    spin. skip: most gears it takes in one go when it's easing up. */
 const GBTIME={normal:1,sport:0.72,track:0.56,corsa:0.46,drag:0.42};
+/* Flooring it hurries a shift, but how much of that the computer allows is up to the mode: a car with a sporty mode keeps its
+   quickest shifts for it, and in Normal still slips the clutches gently at full throttle. (More time than the hardware needs,
+   flat out.) A car with only one mode has nothing to hold back for. */
+const GBWOT={normal:{auto:1.45,dct:1.38,amt:1.35},sport:{auto:1.25,dct:1.18,amt:1.15}};
 const GBFIRM={normal:[0.05,0.18],sport:[0.15,0.35],track:[0.25,0.60],corsa:[0.30,0.70],drag:[0.35,1]};   // share of the engine's spin the driveline gets back as a shove, rather than the computer trimming it out
 function gearboxOf(c){if(c._gb)return c._gb;
   const y=parseInt(c.name,10)||2015,n=c.gears.length,t=c.trans;let G;
@@ -15610,11 +15614,12 @@ function gearboxOf(c){if(c._gb)return c._gb;
   else if(n<=7)G={type:'auto',resp:[0.20,0.10],give:[0.10,0.05],slew:[0.34,0.18],sag:0.20,cut:0.7,skip:2};
   else G={type:'auto',resp:[0.14,0.06],give:[0.08,0.04],slew:[0.28,0.14],sag:0.18,cut:0.75,skip:3};
   Object.defineProperty(c,'_gb',{value:G,writable:true,configurable:true,enumerable:false});return G;}
-function shiftPace(G){return G.type==='manual'||G.type==='seamless'?1:GBTIME[stratOf()]||1;}
+function shiftPace(G,e){if(G.type==='manual'||G.type==='seamless')return 1;   // e: how hard it's pulling (shiftLoad)
+  const s=stratOf(),W=(car.modes||[]).length>1&&GBWOT[s];return (GBTIME[s]||1)*(W?lerp(1,W[G.type]||1,e||0):1);}
 function shiftLoad(){return clamp((car.thr-0.2)/0.6,0,1);}   // how hard the car is pulling: 0 an easy shift, 1 flat out
 // from the command to the moment the engine starts to leave the old gear, during which the revs keep climbing
-function shiftLead(G){const e=shiftLoad(),k=shiftPace(G);return (lerp(G.resp[0],G.resp[1],e)+0.65*lerp(G.give[0],G.give[1],e))*k;}
-function shiftSpan(G,steps){const k=shiftPace(G);   // about how long a whole downshift takes, flat out
+function shiftLead(G){const e=shiftLoad(),k=shiftPace(G,e);return (lerp(G.resp[0],G.resp[1],e)+0.65*lerp(G.give[0],G.give[1],e))*k;}
+function shiftSpan(G,steps){const k=shiftPace(G,1);   // about how long a whole downshift takes, flat out
   return k*(G.resp[1]+(G.open?G.give[1]+G.free[1]*(1+0.5*(steps-1))+G.bite[1]:G.slew[1]*(1.2+0.25*(steps-1))+G.give[1]*1.5+(G.sel?G.sel*(steps%2?0.6:1.4):0)));}
 
 function tcuNew(){return {act:0,ped:0,on:0,off:9,run:0,go:0,vR:0,vP:0,tP:0,tv:0,pk:0,held:0,dn:0,busy:0,tU:-9,tD:-9,pU:0,rate:0,rP:null,gP:-1,L:0,kt:-99,kp:0,kd:0,kn:0,pre:1,preT:0,want:0,hot:0,why:''};}
@@ -15735,13 +15740,13 @@ function shiftCmd(to,hard){
   const c=car.spec,G=gearboxOf(c),I=c.gears,W=car.sx;to=clamp(to,0,I.length-1);
   if(W&&W.ph){W.next=to;return;}                                           // already changing: this one waits its turn
   if(to===car.gear){if(W)shiftDrop();return;}
-  const e=Math.max(shiftLoad(),hard||0),k=shiftPace(G),q=a=>lerp(a[0],a[1],e)*k,st=Math.abs(to-car.gear),up=to>car.gear,F=GBFIRM[stratOf()]||GBFIRM.normal,A=car.at;
+  const e=Math.max(shiftLoad(),hard||0),k=shiftPace(G,e),q=a=>lerp(a[0],a[1],e)*k,st=Math.abs(to-car.gear),up=to>car.gear,F=GBFIRM[stratOf()]||GBFIRM.normal,A=car.at;
   let resp=q(G.resp);
   if(G.sel&&!(A&&A.pre===to&&(car.t||0)>=A.preT))resp+=G.sel*k*(st%2?1:1.6);   // not the gear that was waiting (and two gears away sits on the same shaft: it has to go through the other one)
   const r=I[to]/I[car.gear],gapK=clamp(0.55+1.3*Math.min(1,up?1-r:1-1/r),0.65,1.4);   // a bigger step takes a little longer
   car.sx={from:car.gear,to,up,open:!!G.open,ph:0,t:0,tF:resp,tG:q(G.give),tS:G.open?q(G.free)*(1+0.5*(st-1)):q(G.slew)*gapK*(up?1:1.15),
     tB:G.open?q(G.bite):q(G.give)*(up?1.2:1.6),we:0,sync:0,lk:false,w0:0,Tc:null,sag:G.sag*Math.min(1,k*1.05),cut:G.cut,kick:G.raw?1:lerp(F[0],F[1],e),
-    hold:G.type==='dct'?0.6:0.5,blip:G.raw?0:G.type==='auto'?(k<0.9?1:0.45):G.type==='manual'?(k0=>k0>0.1?0.9:0.4)(car.thr):1,next:null,done:0,all:0,shv:0};
+    hold:G.type==='dct'?0.6:0.5,blip:G.raw?0:G.type==='auto'?(shiftPace(G)<0.9?1:0.45):G.type==='manual'?(k0=>k0>0.1?0.9:0.4)(car.thr):1,next:null,done:0,all:0,shv:0};
   const X=car.sx;X.all=(X.up||X.open?X.tG:0)+X.tS+X.tB;car.shiftT=X.tF+X.all;car.shiftDur=X.all;car.lastShift=car.t||0;}
 function beginShift(to){shiftCmd(to,0.6);}                                 // asked for by hand (paddles, the rival's driver): no dawdling
 /* moves a change along by one step; the phases that wait on the engine's speed are finished in stepDynamics */
