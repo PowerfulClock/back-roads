@@ -645,46 +645,12 @@ const IND={
  centri:{label:'Supercharger (centrifugal)',hpPerL:75,idleFrac:0.44,redFrac:0.99,tau:0.30,ce:0.86,boosted:true}
 };
 const MODES={
- normal:{label:'Normal',shiftMul:1.00,hold:0.00,powerMul:1.000,shock:0.00,tcSlip:1.4,tcRamp:0.15,tcTau:0.18,slamFree:0},
- sport: {label:'Sport',shiftMul:0.78,hold:0.18,powerMul:1.000,shock:0.30,tcSlip:1.6,tcRamp:0.18,tcTau:0.20,slamFree:0.35},
- track: {label:'Track',shiftMul:0.62,hold:0.34,powerMul:1.000,shock:0.60,tcSlip:1.5,tcRamp:0.18,tcTau:0.20,slamFree:0.5},
- corsa: {label:'Race / Corsa',shiftMul:0.52,hold:0.62,powerMul:1.000,shock:0.70,tcSlip:1.5,tcRamp:0.18,tcTau:0.20,slamFree:0.55},
- drag:  {label:'Drag Strip',shiftMul:0.42,hold:0.92,powerMul:1.000,shock:1.00,tcSlip:1.8,tcRamp:0.20,tcTau:0.20,slamFree:1.0}
+ normal:{label:'Normal',powerMul:1.000,tcSlip:1.4,tcRamp:0.15,tcTau:0.18},
+ sport: {label:'Sport',powerMul:1.000,tcSlip:1.6,tcRamp:0.18,tcTau:0.20},
+ track: {label:'Track',powerMul:1.000,tcSlip:1.5,tcRamp:0.18,tcTau:0.20},
+ corsa: {label:'Race / Corsa',powerMul:1.000,tcSlip:1.5,tcRamp:0.18,tcTau:0.20},
+ drag:  {label:'Drag Strip',powerMul:1.000,tcSlip:1.8,tcRamp:0.20,tcTau:0.20}
 };
-const SHIFTP={
- auto:{normal:{dur:0.36,floor:0.60,rise:0.30,fall:0.40,harsh:0.08},
-       sport:{dur:0.21,floor:0.52,rise:0.25,fall:0.30,harsh:0.32},
-       track:{dur:0.15,floor:0.55,rise:0.22,fall:0.25,harsh:0.50},
-       corsa:{dur:0.12,floor:0.70,rise:0.20,fall:0.22,harsh:0.65},
-       drag:{dur:0.12,floor:0.70,rise:0.20,fall:0.20,harsh:0.85}},
- dct: {normal:{dur:0.24,floor:0.80,rise:0.35,fall:0.40,harsh:0.06},
-       sport:{dur:0.13,floor:0.84,rise:0.30,fall:0.30,harsh:0.25},
-       track:{dur:0.09,floor:0.88,rise:0.25,fall:0.25,harsh:0.42},
-       corsa:{dur:0.07,floor:0.92,rise:0.25,fall:0.25,harsh:0.55},
-       drag:{dur:0.06,floor:0.95,rise:0.25,fall:0.25,harsh:0.70}},
- amt: {normal:{dur:0.20,floor:0,rise:0.12,fall:0.40,harsh:0.55},
-       sport:{dur:0.15,floor:0,rise:0.10,fall:0.35,harsh:0.62},
-       track:{dur:0.12,floor:0,rise:0.10,fall:0.30,harsh:0.72},
-       corsa:{dur:0.10,floor:0,rise:0.10,fall:0.30,harsh:0.80},
-       drag:{dur:0.10,floor:0,rise:0.10,fall:0.30,harsh:0.80}},
- manual:{normal:{dur:0.30,floor:0,rise:0.08,fall:0.30,harsh:0.42}}
-};
-function shiftProfile(c,mode){
-  // F1 seamless-shift gearbox: the next gear engages before the last one lets go, so a
-  // change takes ~30-50 ms with almost no break in drive
-  if(/formula 1|\bc38\b/i.test(c.name||''))return {dur:0.04,floor:0.96,rise:0.30,fall:0.30,harsh:0.03};
-  const T=SHIFTP[c.trans];if(!T)return null;
-  const P=T[mode]||T.normal;
-  // a car with a slower/quicker box than its type's default scales its own shifts
-  const base=TRANS[c.trans]&&TRANS[c.trans].shift||P.dur;
-  const k=(c.shift!=null&&base>0)?Math.max(0.5,Math.min(2,c.shift/base)):1;
-  return Object.assign({},P,{dur:P.dur*(c.trans==='manual'?k:Math.sqrt(k))});
-}
-function shiftTorque(P,k){
-  const sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
-  const dip=k<P.rise?sm(k/P.rise):(k>1-P.fall?1-sm((k-(1-P.fall))/P.fall):1);
-  return 1-(1-P.floor)*dip;
-}
 const EFFS={manual:{rwd:0.87,fwd:0.89,awd:0.82},amt:{rwd:0.87,fwd:0.89,awd:0.82},dct:{rwd:0.88,fwd:0.90,awd:0.83},
  auto:{rwd:0.83,fwd:0.85,awd:0.80},
  /* a belt/chain CVT loses more than a geared box: the pump has to hold enough
@@ -1382,31 +1348,6 @@ class EngineVoice{
       s.connect(lp);lp.connect(bp);bp.connect(g);g.connect(this.panner||audioOut(ctx));
       s.start(t);s.stop(t+0.12);
     }
-  }
-  /* A downshift blip: a short, rising puff of intake and exhaust as the revs are matched. */
-  blip(){
-    if(this.dead||this.electric)return;
-    const ctx=this.ctx,t=ctx.currentTime;
-    const o=ctx.createOscillator();o.type='sawtooth';
-    const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=700;f.Q.value=3;
-    const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(0.07,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
-    o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(140,t+0.09);o.frequency.exponentialRampToValueAtTime(95,t+0.2);
-    o.connect(f);f.connect(g);g.connect(this.panner||audioOut(ctx));
-    o.start(t);o.stop(t+0.25);
-  }
-  chirp(strength){
-    if(this.dead||this.electric)return;
-    const ctx=this.ctx,t=ctx.currentTime;
-    const s=ctx.createBufferSource();s.buffer=this.nb;
-    const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1500;f.Q.value=5.5;
-    const f2=ctx.createBiquadFilter();f2.type='peaking';f2.frequency.value=2600;f2.gain.value=9;f2.Q.value=4;
-    const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(0.30*strength,t+0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
-    f.frequency.setValueAtTime(1200,t);f.frequency.exponentialRampToValueAtTime(2400,t+0.14);
-    s.connect(f);f.connect(f2);f2.connect(g);g.connect(this.panner||audioOut(ctx));
-    s.start(t);s.stop(t+0.2);
   }
   /* The ignition cut of a dual-clutch or single-clutch automated gearbox: for a few hundredths the
      spark is killed, and the unburnt charge goes off in the exhaust as one deep "blat", pitched by
@@ -15572,7 +15513,7 @@ function makeCar(key,color){
     mu:tireMu(c.tire,c.temp)*c.gripAdj*tyreGripFactor(c.tire,tyreBase(c.temp),c.temp),
     rho:airDensity(c.temp),cda:c.cda*0.092903,pf:Math.sqrt(airDensity(c.temp)/1.225),
     idle:720,stallRpm:c.stallRpm||Math.max(1800,Math.min(2500,c.redline*0.45)),
-    shiftP:shiftProfile(c,'normal'),MD:MODES.normal,mode:'normal',lastShift:0,slamT:0,slamAmp:0,freeRpm:720,manualT:0,
+    MD:MODES.normal,mode:'normal',lastShift:0,sx:null,shP:null,at:null,freeRpm:720,manualT:0,
     x:0,z:0,psi:0,u:0,v:0,yr:0,omega:0,omegaF:0,steer:0,thr:0,brk:0,
     gear:0,dir:1,state:'P',rpm:720,shiftT:0,shiftDur:0,shiftFrom:0,ax:0,ay:0,tcCut:0,tc:true,
     slipR:0,slipF:0,slideF:0,slideR:0,fric:0,load:0,spinD:0,spinU:0,hand:0,surf:'asphalt',revT:0,
@@ -15582,78 +15523,291 @@ function makeCar(key,color){
   setMode('normal',true);
 }
 function modeName(m){return (car.modeNames&&car.modeNames[m])||MODES[m].label;}
-/* Drive modes: the drag sim's MODES table (shift speed and firmness, torque carried through the
-   shift, driveline shock, traction-control slip and reaction) and its suspension firming,
-   plus a shift schedule that holds the revs higher in the sportier modes. */
-const SCHED={normal:{minUp:1900,floor:0.22},sport:{minUp:3000,floor:0.36},track:{minUp:3800,floor:0.45},
-  corsa:{minUp:4200,floor:0.5},drag:{minUp:4500,floor:0.5}};
-/* Power-based shift intelligence (the drag strip game's TCU). On a heavy pedal the box doesn't use fixed shift
-   rpms: it compares the acceleration the car would have in this gear against the next one, at the rpm the engine
-   will land on after the shift (the real ratios), with the torque curve, boost and the tyres' grip limit, and shifts
-   at the crossover (or just before the limiter if the engine pulls all the way to redline). k: how much of this
-   gear's pull the next gear must match; marg: how close to redline it lets the revs get, counting the rpm the
-   engine still gains during the shift's own delay; down: the most of redline a downshift may land on; kd: the
-   kickdown decision delay per transmission; gap: hysteresis, the least time between shifts so it can't hunt. */
-const TCU={normal:{k:0.99,marg:0.02,down:0.86,kd:{auto:0.32,dct:0.16,amt:0.26,manual:0.26},gap:0.70},
-  sport:{k:1,marg:0.010,down:0.91,kd:{auto:0.20,dct:0.10,amt:0.18,manual:0.18},gap:0.42},
-  track:{k:1,marg:0.006,down:0.94,kd:{auto:0.14,dct:0.07,amt:0.14,manual:0.14},gap:0.32},
-  corsa:{k:1,marg:0.004,down:0.95,kd:{auto:0.12,dct:0.06,amt:0.12,manual:0.12},gap:0.28},
-  drag:{k:1,marg:0.004,down:0.95,kd:{auto:0.12,dct:0.06,amt:0.12,manual:0.12},gap:0.28}};
-// acceleration (m/s²) the car would have in gear g with the engine at R rpm: torque curve with the boost there is
-// now, through the gearing and driveline losses, capped by what the driven tyres can put down, over the mass plus
-// the rotating parts' inertia seen through that gear. Zero past redline (the gear can't be used there).
-function tcAcc(c,g,R,grip){if(R>c.redline)return 0;const B=boostSetup(c);let T=gbTorque(c,Math.max(R,900));
-  if(B){const na=T*B.naFrac;T=na+(T-na)*clamp((car.boost||0)/Math.max(boostSS(B,R),0.08),0,1);}
-  const ov=c.gears[g]*c.fd,F=T*1.35582*(car.pf||1)*ov*c.eff/car.r,cap=F>=grip;
-  const a=Math.min(F,grip)/(car.m+(5*(c.drive==='awd'?2:1)+c.ie*ov*ov)/(car.r*car.r));return cap?-a:a;}   // negative: traction-bound
-/* on a full pedal even Normal mode hurries a two-pedal gearbox's upshift: about 0.2 s for a modern automatic and 0.12 s
-   for a dual-clutch, with less of a hole in the torque. The slow, soft shift is for gentle driving. */
-function wotShift(c){if(car.mode!=='normal'||!(car.thr>=0.85)||(c.trans!=='auto'&&c.trans!=='dct'))return null;
-  if(car._wsK!==c){car._wsK=c;const P=shiftProfile(c,'sport'),old=c.gears.length<=5;car._ws=P&&Object.assign({},P,{dur:P.dur*(old?1.3:0.95),floor:Math.max(P.floor,old?0.55:0.65),harsh:P.harsh*0.5});}
-  return car._ws;}
-function shiftTime(c){const W=wotShift(c);return W?W.dur:car.shiftP?car.shiftP.dur:(c.shift||0.3)*car.MD.shiftMul;}
-// how long a downshift of `steps` gears takes: a converter auto steps through clutch-to-clutch, a DCT reaches odd
-// steps on the other shaft at once but needs two swaps for even ones, an AMT/manual goes gear by gear
-function downDur(c,steps){const st=shiftTime(c),t=c.trans;
-  if(t==='dct')return st*(steps%2?1.2:2.0);if(t==='amt'||t==='manual')return st*steps*0.85;return st*(1.25+0.18*(steps-1))+0.06;}
+/* ================================ the gearbox ================================
+   Every car with gears runs through the same three parts, and what comes out differs because the engines, ratios and
+   gearboxes do:
+     tcuMap     what the gearbox computer knows about the engine, read off the game's own torque curve
+     tcuThink   deciding: which gear, and when
+     shiftCmd   making the change: how this kind of gearbox does it (the physics of it is in stepDynamics)
+   There are no shift rpms anywhere. Everything is judged on the power the engine makes at the rpm it would really be
+   turning in each gear (road speed x that gear's ratio), so a diesel, a small turbo and a 9,000 rpm V8 each end up
+   shifting where their own power curve says to. */
+
+/* The engine map: torque and power against rpm, once per car.
+   P is power with the boost fully up; Q is the power that is there within about the next second, which for a turbo engine
+   below its boost threshold is a good deal less. tcuFr(R) = Q against its best: the share of the engine's power on tap at R.
+   lug: the lowest rpm it pulls cleanly at. Under about 40 power pulses a second an engine shudders, so a four needs more
+   rpm than a V8, and an engine built to rev is unhappy far down its range.
+   up[g]: with the boost up and tyres to spare, the rpm where the next gear starts to pull as hard (redline if never). */
+function spoolTau(B,R){return B.tau*(1+2*(1-clamp(R/B.rFull,0,1)));}
+function tcuMap(c){
+  let M=c._tm;if(M&&M.hp===c.hp&&M.tq===c.tq&&M.red===c.redline&&M.cv===c.curve&&M.hk===c.hybK&&M.g===c.gears&&M.fd===c.fd)return M;
+  const red=c.redline,N=96,d=red/N,P=new Float32Array(N+2),Q=new Float32Array(N+2),TQ=new Float32Array(N+2),B=boostSetup(c);
+  let pk=0,rPk=red,qk=0,tk=0,rTk=0;
+  for(let i=0;i<=N+1;i++){const R=Math.max(400,Math.min(red,i*d)),t=gbTorque(c,R);TQ[i]=t;P[i]=t*R/5252;
+    Q[i]=P[i]*(B?B.naFrac+(1-B.naFrac)*(1-Math.exp(-0.8/spoolTau(B,R))):1);
+    if(i<=N){if(P[i]>pk){pk=P[i];rPk=R;}if(t>tk){tk=t;rTk=R;}if(Q[i]>qk)qk=Q[i];}}
+  const cyl=c.cyl||(ENGINES[c.engSound]||{}).cyl||4;
+  M={hp:c.hp,tq:c.tq,red,cv:c.curve,hk:c.hybK,g:c.gears,fd:c.fd,N,d,P,Q,TQ,pk,rPk,qk,tk,rTk,B,lug:Math.max(1000,5000/cyl,red*0.165),up:[],
+    Iw:5*(c.drive==='awd'?2:1),r:c.tireD*0.0254/2,m:c.weight/LB_PER_KG};
+  for(let g=0;g<c.gears.length-1;g++){let u=red;const k=c.gears[g+1]/c.gears[g];
+    for(let R=red*0.4;R<red;R+=d/2)if(tcuPull(c,M,g+1,R*k,1e9,1)>=tcuPull(c,M,g,R,1e9,1)){u=R;break;}M.up[g]=u;}
+  Object.defineProperty(c,'_tm',{value:M,writable:true,configurable:true,enumerable:false});return M;}
+function mapAt(M,A,R){const x=clamp(R/M.d,0,M.N),i=x|0;return A[i]+(A[i+1]-A[i])*(x-i);}
+function tcuFr(M,R){return R>M.red?0:mapAt(M,M.Q,R)/M.qk;}
+/* the push at the driven tyres (N) in gear g with the engine at R rpm and boost b (0..1 of what it makes there): the torque
+   curve through that gear's ratio and the driveline's losses. None past redline. tcuPull is the acceleration (m/s²) it
+   gives: no more than those tyres can hold (grip, N), over the car plus what it takes to spin the wheels and engine up. */
+function tcuForce(c,M,g,R,b){if(R>M.red)return 0;let T=mapAt(M,M.TQ,R);if(M.B)T*=M.B.naFrac+(1-M.B.naFrac)*b;
+  return T*1.35582*(car.pf||1)*c.gears[g]*c.fd*c.eff/M.r;}
+function tcuPull(c,M,g,R,grip,b){const ov=c.gears[g]*c.fd;return Math.min(tcuForce(c,M,g,R,b),grip)/(M.m+(M.Iw+c.ie*ov*ov)/(M.r*M.r));}
+/* the pedal it would take to hold this speed (L: share of the engine's best power that needs) with the engine at R rpm */
+function holdPedal(c,M,R,L){const T=mapAt(M,M.TQ,R),need=L*M.pk*5252/R,fr=c.tq*(0.05+0.09*R/M.red);let a=0,b=1;
+  for(let i=0;i<7;i++){const p=(a+b)/2;if((1-Math.pow(1-p,1.7))*T-Math.max(0,1-p/0.3)*fr<need)a=p;else b=p;}return b;}
+
+/* What each drive mode is after. A mode is a strategy, not an rpm offset; all of it is in shares of the engine's own power:
+     keep   power always kept on tap, even at a cruise: [pottering about, being driven hard]
+     ask    how the pedal turns into a demand for power (higher = the first half of the pedal asks for less)
+     lift   seconds it keeps the gear after you come off the gas: [after a dab, after a proper run]
+     key    how long the W key has to be held before it counts as flooring it (a key can only be all or nothing, so a tap in
+            traffic mustn't throw it down three gears); stab: the same decision with a real pedal or trigger, which says more
+     gain   how much faster a lower gear has to be before it's worth dropping to
+     top    highest revs (share of redline) a downshift may land on, on the gas; coast / brk: off the gas, on the brakes
+     edge   how near redline it plans to let the revs run before an upshift
+     ready  power kept on tap under braking, so the car comes out of the corner in the right gear
+     hold   cornering g past which it leaves the gear alone
+   Normal looks for the lowest revs that do the job. Sport keeps a third to a half of the engine in reserve. Track and the
+   race modes keep the engine in its power band, hold gears through a lift and a corner, and go down through them on the brakes. */
+const STRAT={
+  normal:{keep:[0.10,0.20],ask:2.05,lift:[0.25,1.0],key:0.34,stab:0.26,gain:1.12,top:0.92,coast:0.55,brk:0.60,edge:0.018,ready:0.17,hold:0.45},
+  sport: {keep:[0.33,0.50],ask:1.25,lift:[0.50,3.0],key:0.25,stab:0.13,gain:1.08,top:0.93,coast:0.66,brk:0.76,edge:0.010,ready:0.42,hold:0.35},
+  track: {keep:[0.50,0.72],ask:0.95,lift:[0.90,3.5],key:0.18,stab:0.07,gain:1.06,top:0.94,coast:0.74,brk:0.84,edge:0.006,ready:0.62,hold:0.30},
+  corsa: {keep:[0.55,0.78],ask:0.90,lift:[1.10,4.0],key:0.15,stab:0.05,gain:1.05,top:0.95,coast:0.78,brk:0.86,edge:0.005,ready:0.68,hold:0.28},
+  drag:  {keep:[0.50,0.70],ask:0.90,lift:[0.60,2.5],key:0.12,stab:0.04,gain:1.05,top:0.95,coast:0.70,brk:0.76,edge:0.005,ready:0.45,hold:0.50}};
+function stratOf(){return STRAT[car.mode]?car.mode:car.emerg?'sport':'normal';}   // (an AI car's mode is what it's doing, not a drive mode)
+
+/* The hardware. Times in seconds, [an easy shift, a full-throttle one]:
+     resp   from the command to the old gear starting to let go: filling the next clutch pack, or moving a shift fork
+     give   one clutch taking the torque over from the other, still at the old gear's speed
+     slew   the engine being pulled to the new gear's speed while that clutch slips
+   An automatic slips one clutch pack in as the other lets go, so the drive never stops; older ones are slower at every step,
+   and before electronic engines (late '80s) nothing eased the torque off for them. A dual-clutch does the same with two
+   clutches and the next gear already waiting on the other shaft (sel: what it costs when it guessed wrong). A single-clutch
+   automated box and a manual have to open the clutch, change gear with no drive at all (free), and let it bite again (bite).
+   sag: torque the computer takes out while the clutches slip; cut: the most it can take out to soak up the engine's own
+   spin. skip: most gears it takes in one go when it's easing up. */
+const GBTIME={normal:1,sport:0.72,track:0.56,corsa:0.46,drag:0.42};
+const GBFIRM={normal:[0.05,0.18],sport:[0.15,0.35],track:[0.25,0.60],corsa:[0.30,0.70],drag:[0.35,1]};   // share of the engine's spin the driveline gets back as a shove, rather than the computer trimming it out
+function gearboxOf(c){if(c._gb)return c._gb;
+  const y=parseInt(c.name,10)||2015,n=c.gears.length,t=c.trans;let G;
+  if(/formula 1|\bc38\b/i.test(c.name||''))G={type:'seamless',resp:[0.005,0.004],give:[0.012,0.012],slew:[0.034,0.026],sag:0.03,cut:0.95,skip:1};
+  else if(t==='dct'||(c.bike&&c.qs))G={type:'dct',resp:[0.06,0.03],sel:0.11,give:[0.07,0.035],slew:[0.18,0.095],sag:0.10,cut:0.95,skip:1};
+  else if(t==='amt')G={type:'amt',open:true,resp:[0.04,0.02],give:[0.06,0.03],free:[0.13,0.065],bite:[0.13,0.07],sag:0,cut:1,skip:1};
+  else if(t==='manual'||c.bike)G={type:'manual',open:true,resp:[0,0],give:[0.08,0.045],free:[0.20,0.14],bite:[0.18,0.11],sag:0,cut:1,skip:2};
+  else if(y<1988||n<=3)G={type:'auto',resp:[0.34,0.20],give:[0.16,0.10],slew:[0.55,0.34],sag:0.05,cut:0,skip:1,raw:y<1988};
+  else if(n<=5)G={type:'auto',resp:[0.26,0.14],give:[0.12,0.07],slew:[0.42,0.24],sag:0.22,cut:0.6,skip:1};
+  else if(n<=7)G={type:'auto',resp:[0.20,0.10],give:[0.10,0.05],slew:[0.34,0.18],sag:0.20,cut:0.7,skip:2};
+  else G={type:'auto',resp:[0.14,0.06],give:[0.08,0.04],slew:[0.28,0.14],sag:0.18,cut:0.75,skip:3};
+  Object.defineProperty(c,'_gb',{value:G,writable:true,configurable:true,enumerable:false});return G;}
+function shiftPace(G){return G.type==='manual'||G.type==='seamless'?1:GBTIME[stratOf()]||1;}
+function shiftLoad(){return clamp((car.thr-0.2)/0.6,0,1);}   // how hard the car is pulling: 0 an easy shift, 1 flat out
+// from the command to the moment the engine starts to leave the old gear, during which the revs keep climbing
+function shiftLead(G){const e=shiftLoad(),k=shiftPace(G);return (lerp(G.resp[0],G.resp[1],e)+0.65*lerp(G.give[0],G.give[1],e))*k;}
+function shiftSpan(G,steps){const k=shiftPace(G);   // about how long a whole downshift takes, flat out
+  return k*(G.resp[1]+(G.open?G.give[1]+G.free[1]*(1+0.5*(steps-1))+G.bite[1]:G.slew[1]*(1.2+0.25*(steps-1))+G.give[1]*1.5+(G.sel?G.sel*(steps%2?0.6:1.4):0)));}
+
+function tcuNew(){return {act:0,ped:0,on:0,off:9,run:0,go:0,vR:0,vP:0,tP:0,tv:0,pk:0,held:0,dn:0,busy:0,tU:-9,tD:-9,pU:0,rate:0,rP:null,gP:-1,L:0,kt:-99,kp:0,kd:0,kn:0,pre:1,preT:0,want:0,hot:0,why:''};}
+/* The gearbox computer, every physics step. turb: engine speed the road and this gear ask for; eng: what the engine is
+   really turning; grip: what the driven tyres can hold (N); spin: they're spinning. */
+function tcuThink(h,c,turb,eng,grip,spin){
+  const q=car.at||(car.at=tcuNew()),n=c.gears.length,T=car.t||0,g=car.gear,thr=car.thr,brk=car.brk,X=car.sx;
+  if(n<2)return;
+  const Z=STRAT[stratOf()],M=tcuMap(c),G=gearboxOf(c),red=M.red,I=c.gears;
+  /* --- what the driver is up to --- */
+  // how hard the car is being driven, over the last few seconds: the pedal, the corners, the brakes. This is how real ones
+  // learn whether to settle into a cruise or hang on to a gear, and it's what tells a commute from a canyon run
+  const lat=Math.abs(car.ay||0)/9.81,x=Math.max(thr,Math.min(1,lat/0.7),Math.min(1,brk*1.1));
+  q.act+=(x-q.act)*Math.min(1,h/4);const hot=q.hot=clamp((q.act-0.4)/0.4,0,1);
+  if(q.busy>0)q.busy=Math.max(0,q.busy-h/9);
+  if(thr>0.5){q.on+=h;q.off=0;}else{q.on=Math.max(0,q.on-2*h);q.off+=h;if(q.off>0.6)q.go=0;}
+  if(thr>0.25)q.run+=h;else if(thr<0.08&&q.off>0.3)q.run=0;
+  /* a key is all or nothing, so tapping it is the only way to ask for a little: what the driver wants is the average of the
+     taps. Held down, it first gets everything this gear can give; keep holding and it's a floored pedal (go 2). Holding it to
+     win back a few mph lost while cruising isn't: if this gear is doing that well enough it's left alone, otherwise it reads
+     as a firm push for a moment (go 1), worth a gear or two */
+  q.vR=brk>0.1?car.u:Math.max(car.u,q.vR-0.12*h);if(thr<0.5)q.vP=q.vR;     // the speed it was cruising at before this press
+  const key=car.thrKey&&car.u>4;if(thr>0.5&&q.go<2){const th=Z.key*(1.3-0.3*hot)*(1+0.35*q.busy);
+    if(!key||q.on>=th){const back=key&&car.u<q.vP+0.3&&car.u>q.vP-1.8;if(!(back&&car.ax>0.6&&q.on<th*1.6))q.go=back&&q.on<th*1.7?1:2;}}
+  q.ped+=(thr-q.ped)*Math.min(1,h/(thr>q.ped?0.8:0.5));q.tv+=((thr-q.tP)/h-q.tv)*Math.min(1,h/0.03);q.tP=thr;
+  const want=q.want=!car.thrKey||q.go>1&&thr>0.5?thr:q.go&&thr>0.5?0.45:q.ped;
+  // coming off the gas: keep the gear for a while, longer after a real run than after a dab
+  if(thr>q.pk)q.pk=thr;else q.pk=Math.max(thr,q.pk-h*0.4);
+  if(thr<q.pk-0.18){q.held=T+lerp(Z.lift[0],Z.lift[1],clamp((q.run-0.8)/1.0,0,1)*Math.max(0.6,hot))*(1+0.6*q.busy);q.pk=thr;}
+  // how fast the revs are climbing, and how much of the engine it takes just to hold this speed (air, tyres, soft ground)
+  if(q.gP!==g||q.rP==null||X&&X.ph){q.gP=g;q.rP=turb;q.rate*=X&&X.ph?0.95:0.6;}else{q.rate+=((turb-q.rP)/h-q.rate)*Math.min(1,h/0.07);q.rP=turb;}
+  if(X)return;                                                           // one change at a time
+  if(brk<0.02&&!spin&&car.u>3)q.L+=(clamp(((car.fxd||0)-car.m*(car.ax||0))*car.u/745.7/(c.eff*M.pk),0,0.85)-q.L)*Math.min(1,h/0.7);
+  // a dual-clutch gets the gear it expects to need next ready on the other shaft
+  if(G.sel){const p=q.rate<-120||brk>0.04?g-1:q.rate>120||thr>0.4?g+1:q.pre;if(p!==q.pre){q.pre=p;q.preT=T+G.sel*shiftPace(G);}}
+  if(car.state!=='D')return;
+  /* --- what's being asked of the engine, as a share of its best power --- */
+  const keep=lerp(Z.keep[0],Z.keep[1],hot)+0.05*q.busy;
+  const ask=p=>{const l=0.5*q.L;return l*Math.min(1,p/0.3)+(1-l)*(keep+(1-keep)*Math.pow(p,Z.ask));};
+  const wr=turb/I[g],since=T-Math.max(q.tU,q.tD);
+  let to=g,why='';
+  /* --- up a gear? --- */
+  if(g<n-1){
+    const k=I[g+1]/I[g],road=Math.max(0,car.ax||0)*I[g]*c.fd*30/(Math.PI*car.r);
+    // the revs keep climbing until the clutches let go, so judge the shift where it will really happen (a spinning tyre's
+    // flare says little about where they're going)
+    const rate=Math.max(0,spin?Math.min(q.rate,road*1.6+500):q.rate),R=Math.max(turb,car.cpl&&!car.cpl.lock?eng:0),Rp=R+rate*shiftLead(G);
+    if(Rp>=red*(1-Z.edge)||R>=red*0.988){to=g+1;why='revs';}                // running out of revs: always
+    else if(brk<0.05&&lat<Z.hold&&!spin&&since>0.12){
+      // would the next gear, at the rpm it lands on, pull at least as hard as staying here? Not while the tyres are the limit.
+      // (judged with the boost up: a turbo still spooling is a reason to stay and let it, not to shift)
+      if(thr>0.3&&tcuForce(c,M,g,Rp,1)<grip*0.93&&
+        tcuPull(c,M,g+1,Rp*k,grip,1)>=tcuPull(c,M,g,Rp,grip,1)){to=g+1;why='power';}
+      // or: easing along, can a taller gear still give everything the pedal is asking for, with a bit in hand?
+      // (after it has changed its mind a few times it stays put a few seconds longer, as long as the revs are easy)
+      else if(T>=q.held&&(!car.thrKey||thr<0.5)&&since>(q.tD>q.tU?0.8:0.30)&&!(q.busy>=1&&q.off<3&&turb<red*0.46)){
+        let need=ask(want)*(g?1.08:0.85),t=g;const low=M.lug*(1+0.2*want);    // (first is for pulling away: it's left a little sooner)
+        if(T-q.kt<14*(1+q.kn)&&want>q.kp-0.15-0.08*q.kn)need=Math.max(need,q.kd);   // it dropped a gear a moment ago because the foot wanted this much: don't go back up for less, and wait longer each time that happens
+        while(t<n-1){const Rn=wr*I[t+1],f=tcuFr(M,Rn);if(Rn<low||f<need)break;
+          // and once the driver settles, would the pedal it takes to hold this speed up there only bring it back down?
+          const p=holdPedal(c,M,Rn,q.L);if(g&&f<ask(p)*lerp(0.78,0.94,p)*1.12)break;t++;}
+        if(t>g){to=want<0.35?Math.min(t,g+G.skip):g+1;why='ease';}}}}
+  /* --- down a gear? --- */
+  if(to===g&&g>0&&!spin){
+    const have=tcuFr(M,turb);
+    // on the gas: only if this gear can't give what the pedal asks, for long enough to be sure it's meant
+    if(want>0.12&&(!car.thrKey||q.go&&thr>0.5)&&lat<Math.max(0.6,Z.hold)&&have<ask(want)*lerp(0.78,0.94,want)){q.dn+=h;
+      if(q.dn>=(car.thrKey?0.03:Z.stab*(1+0.4*q.busy))&&(car.thrKey||q.tv<0.6||q.dn>0.5)&&(T-q.tU>1.2||want>q.pU+0.2&&T-q.tU>0.25)){
+        to=want>=0.88?kickdown(c,M,G,Z,g,wr,grip):gearFor(c,M,Z,g,wr,ask(want),have,grip,q.go===1&&car.thrKey?g-2:0);
+        if(to<g){why='kick';if(want<0.6){q.kn=T-q.kt<45*(1+q.kn)?Math.min(4,q.kn+1):0;q.kt=T;q.kp=want;q.kd=ask(want);}}else q.dn=-0.25;}}   // no better gear: look again in a quarter of a second
+    else if(q.dn>0)q.dn=0;else q.dn=Math.min(0,q.dn+h);
+    if(to===g){
+      // running too slowly to pull cleanly: first gear down that turns it fast enough
+      if(turb<M.lug*0.84*(1+0.15*want)&&since>0.25){let t=g;while(t>0&&wr*I[t]<M.lug*1.02&&wr*I[t-1]<red*0.7)t--;if(t<g){to=t;why='lug';}}
+      // off the gas: keep the engine where this mode wants it, one gear at a time (or two, stopping hard), never landing too high
+      else if(thr<0.08&&since>(brk>0.5?0.12:0.25)){const b=clamp(brk/0.5,0,1),on=brk>0.04;
+        const kb=on?lerp(keep*0.8,Math.max(Z.ready,keep*0.8),b):keep*0.8,cap=red*(on?lerp(Z.coast,Z.brk,b):Z.coast);
+        if(have<kb||turb<M.lug*(on?1.10:0.95)){let t=g-1;
+          if(b>0.7&&G.type==='auto'&&t>1&&wr*I[t-1]<cap*0.62&&tcuFr(M,wr*I[t])<kb)t--;
+          if(wr*I[t]<=cap&&(t>0||wr*I[0]<red*0.42)){to=t;why='slow';}}}}}
+  if(to!==g){
+    // hunting: changing its mind within a few seconds makes it slower to change it again
+    const up=to>g;if(up?T-q.tD<3.5&&why==='ease':T-q.tU<3.5&&why==='kick')q.busy=Math.min(3,q.busy+1);
+    if(up)q.pU=want;q.dn=0;q.why=why;shiftCmd(to);}}
+/* Part throttle: the tallest gear that gives what the pedal is asking for (or as near as any gear can), if it's clearly more
+   than this one gives and the engine lands inside its safe range */
+function gearFor(c,M,Z,g,wr,asked,have,grip,lo){const top=M.red*Z.top,I=c.gears;let fb=0;lo=Math.max(0,lo);
+  if(tcuForce(c,M,g,wr*I[g],1)>=grip)return g;                              // the tyres are the limit already
+  for(let t=g-1;t>=lo&&wr*I[t]<=top;t--)fb=Math.max(fb,tcuFr(M,wr*I[t]));
+  const need=Math.min(asked,fb*0.97);if(need<have*Z.gain)return g;
+  for(let t=g-1;t>=lo&&wr*I[t]<=top;t--)if(tcuFr(M,wr*I[t])>=need)return t;
+  return g;}
+/* Floored: play the next couple of seconds forward for each gear it could drop to (boost building, the upshifts it would
+   then need, the time the change itself takes, the tyres' limit) and take the one that ends up fastest. A gear it would have
+   to leave again in under a second counts for less: that's a jolt for nothing. Between two that are as good, the taller. */
+function kickdown(c,M,G,Z,g,wr,grip){
+  const I=c.gears,n=I.length,B=M.B,v0=Math.max(4,car.u),w=wr/v0,P0=(car.at?car.at.L:0)*M.pk*745.7*c.eff/v0/M.m;
+  const play=t=>{let v=v0,b=B?car.boost||0:1,gg=t,tt=0,t0=0,t1=9;
+    const load=()=>P0*(v/v0)*(v/v0),pull=(q,R)=>tcuPull(c,M,q,Math.min(R,M.red),grip,B?clamp(b/Math.max(boostSS(B,R),0.08),0,1):1);
+    if(t!==g){const d=shiftSpan(G,g-t);v+=(pull(g,v*w*I[g])*(G.open?0.1:0.5)-load())*d;tt=t0=d;}
+    while(tt<2.6){const R=v*w*I[gg];
+      if(gg<n-1&&R>=Math.min(M.up[gg],M.red*(1-Z.edge))){if(t1>8)t1=tt-t0;gg++;v+=(pull(gg,v*w*I[gg])*(G.open?0.2:0.8)-load())*0.16;tt+=0.16;continue;}
+      if(B)b+=(boostSS(B,R)-b)*Math.min(1,0.1/spoolTau(B,R));
+      v+=(pull(gg,R)-load())*0.1;tt+=0.1;}
+    return v-v0-(t!==g?Math.max(0,1-t1)*0.9:0);};
+  const stay=play(g);let best=g,gain=stay;
+  for(let t=g-1;t>=0;t--){if(wr*I[t]>M.red*Z.top)break;const d=play(t);if(d>gain+Math.max(0.05,Math.abs(gain)*0.03)){gain=d;best=t;}}
+  return best<g&&gain>Math.max(stay*Z.gain,stay+0.25)?best:g;}
+
+/* Order a gear change. The old gear stays in until the hardware gets there, so car.gear only moves when the swap starts
+   (car.sx.ph 1 on). Phases: 0 the command getting through; 1 torque handing over (or the clutch opening), engine still at the
+   old gear's speed; 2 the engine on its way to the new gear's speed; 3 a clutch biting, or the full torque coming back in. */
+function shiftCmd(to,hard){
+  const c=car.spec,G=gearboxOf(c),I=c.gears,W=car.sx;to=clamp(to,0,I.length-1);
+  if(W&&W.ph){W.next=to;return;}                                           // already changing: this one waits its turn
+  if(to===car.gear){if(W)shiftDrop();return;}
+  const e=Math.max(shiftLoad(),hard||0),k=shiftPace(G),q=a=>lerp(a[0],a[1],e)*k,st=Math.abs(to-car.gear),up=to>car.gear,F=GBFIRM[stratOf()]||GBFIRM.normal,A=car.at;
+  let resp=q(G.resp);
+  if(G.sel&&!(A&&A.pre===to&&(car.t||0)>=A.preT))resp+=G.sel*k*(st%2?1:1.6);   // not the gear that was waiting (and two gears away sits on the same shaft: it has to go through the other one)
+  const r=I[to]/I[car.gear],gapK=clamp(0.55+1.3*Math.min(1,up?1-r:1-1/r),0.65,1.4);   // a bigger step takes a little longer
+  car.sx={from:car.gear,to,up,open:!!G.open,ph:0,t:0,tF:resp,tG:q(G.give),tS:G.open?q(G.free)*(1+0.5*(st-1)):q(G.slew)*gapK*(up?1:1.15),
+    tB:G.open?q(G.bite):q(G.give)*(up?1.2:1.6),we:0,sync:0,lk:false,w0:0,Tc:null,sag:G.sag*Math.min(1,k*1.05),cut:G.cut,kick:G.raw?1:lerp(F[0],F[1],e),
+    hold:G.type==='dct'?0.6:0.5,blip:G.raw?0:G.type==='auto'?(k<0.9?1:0.45):G.type==='manual'?(k0=>k0>0.1?0.9:0.4)(car.thr):1,next:null,done:0,all:0,shv:0};
+  const X=car.sx;X.all=(X.up||X.open?X.tG:0)+X.tS+X.tB;car.shiftT=X.tF+X.all;car.shiftDur=X.all;car.lastShift=car.t||0;}
+function beginShift(to){shiftCmd(to,0.6);}                                 // asked for by hand (paddles, the rival's driver): no dawdling
+/* moves a change along by one step; the phases that wait on the engine's speed are finished in stepDynamics */
+function shiftClock(X,h){X.t+=h;
+  if(X.ph===0&&X.t>=X.tF){X.ph=X.up||X.open?1:2;X.t=0;car.gear=X.to;X.we=car.rpmEng||car.rpm;car.shiftFrom=X.we;car.shiftDir=X.up?1:-1;car.shiftSeq=(car.shiftSeq||0)+1;}
+  else if(X.ph===1&&X.t>=X.tG){X.ph=2;X.t=0;X.we=car.rpmEng||car.rpm;}
+  if(X.ph>0)X.done+=h;car.shiftT=Math.max(1e-3,(X.ph?0:X.tF-X.t)+X.all-X.done);car.shP=X.ph>0?clamp(X.done/X.all,0,1):null;}
+function shiftEnd(){const X=car.sx,q=car.at,T=car.t||0;shiftDrop();if(!X)return;
+  if(X.up){car.ups=(car.ups||0)+1;car.upsK=X.shv;}                         // the shove it gave (g): the body rocks on its springs by it (stepSusp)
+  if(q){if(X.up)q.tU=T;else q.tD=T;}if(X.next!=null&&X.next!==car.gear)shiftCmd(X.next,0.6);}
+function shiftDrop(){car.sx=null;car.shiftT=0;car.shP=null;}
+/* The change itself, once it has started: works out what reaches the driven wheels (N·m, before driveline losses) and moves
+   the engine's own speed. Te: engine torque at the crank now, Tm: the most it could make at these revs, both N·m.
+   While a clutch slips the engine is not tied to the wheels: it speeds up or slows down on the difference between its own
+   torque and what the clutch takes, and that inertia is what you feel. Pulled down quickly on an upshift it shoves the car
+   (Sport and Track let you have it, Normal eases the spark back to hide it); on a kickdown it has to be spun up first, so
+   there is a dip before the push. */
+function shiftFlow(X,h,c,Te,Tm,ov1){
+  const RP=Math.PI/30,J=c.ie*(c.trans==='auto'?1.3:1.15)*clamp(0.35+0.65*c.tq*1.35582/550,0.5,1),ov0=c.gears[X.from]*c.fd,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};
+  if(X.ph===1){const s=sm(X.t/X.tG);return X.open?Te*ov1*(1-s):Te*(Te>0?1-X.sag*s:1)*lerp(ov0,c.gears[X.to]*c.fd,s);}   // (still at the old gear's speed)
+  if(X.ph===2&&X.open){   // clutch open: no drive at all. Up: the revs fall on the engine's own friction. Down: a blip brings them up
+    const gap=X.we-X.sync,rem=Math.max(X.tS-X.t,2*h);
+    if(gap>0)X.we-=Math.min(1.5*gap/rem,c.tq*1.35582*(0.13+0.10*X.we/c.redline)/J/RP)*h;
+    else X.we+=Math.min(-1.5*gap/rem,Tm*0.9/J/RP)*X.blip*h;
+    if(X.t>=X.tS){X.ph=3;X.t=0;}
+    return 0;}
+  if(X.ph===3&&X.open){   // the clutch bites: whatever speed difference is left goes into the driveline
+    const k=Math.min(1.35,X.t/X.tB),Tq=Te>0?Te*clamp((k-0.15)/0.75,0,1):Te,cap=Math.max(1.5*Math.abs(Te),0.45*c.tq*1.35582)*Math.pow(k,1.3);let out;
+    if(!X.lk){if(!X.sg)X.sg=X.we<X.sync?-1:1;                             // it drags the engine down to the wheels (or up to them) until they turn together, then holds
+      const we=X.we+(Tq-cap*X.sg)/J*h/RP;if((X.we-X.sync)*X.sg<=0||(we-X.sync)*X.sg<=0||X.t>X.tB*4){X.we=X.sync;X.lk=true;}else{X.we=we;out=cap*X.sg;}}
+    if(X.lk)out=clamp(Tq,-cap,cap);
+    if(X.lk&&k>=1)shiftEnd();
+    return out*ov1;}
+  if(X.ph===3){const s=sm(X.t/X.tB);if(X.t>=X.tB)shiftEnd();return lerp(X.w0,Te*ov1,s);}   // in the new gear, torque coming back to full
+  const rem=Math.max(X.tS-X.t,2*h),near=Math.max(25,X.sync*0.01);let out;
+  if(X.up){const gap=X.we-X.sync,a=1.6*Math.max(0,gap)/rem,Ji=J*a*RP;   // Ji: what the engine gives up by slowing down
+    const T=Te>0?Math.max(Te*(1-X.sag)+X.kick*Ji,Te*(1-X.cut)+Ji):Te+Ji;
+    X.Tc=X.Tc==null?(Te>0?Te*(1-X.sag):Te):X.Tc+(T-X.Tc)*Math.min(1,h/0.014);X.we-=a*h;out=X.Tc*ov1;
+    if(X.we-X.sync<near){X.ph=3;X.t=0;X.lk=true;X.w0=out;}}
+  else{const gap=X.sync-X.we,pull=1.3*Math.max(0,gap)/rem*RP*J;           // pull: what it takes to get the engine up there in time
+    let Tc=0,net=Te;if(Te>0){Tc=clamp(Te-pull,0.12*Te,X.hold*Te);X.Tc=X.Tc==null?Te:X.Tc+(Tc-X.Tc)*Math.min(1,h/0.014);Tc=X.Tc;net=Te-Tc;}else X.Tc=0;
+    const short=Math.max(0,pull-net),ecu=Math.min(short*(Te>0?1:X.blip),Math.max(0,Tm-Math.max(0,Te))),drag=Te>0?0:Math.min(short-ecu,0.5*c.tq*1.35582);
+    X.we+=(net+ecu+drag)/J*h/RP;out=Tc*ov0-drag*ov1;                      // off the gas the new gear's clutch drags the engine up: a little extra braking
+    if(X.sync-X.we<near){X.ph=3;X.t=0;X.lk=true;X.w0=out;}}
+  return out;}
 function setMode(m,quiet){
   const c=car.spec;car.mode=m;c.mode=m;car.MD=MODES[m]||MODES.normal;
-  car.shiftP=shiftProfile(c,m);car.SP=suspProfile(Object.assign({},c,{mode:m}));
+  car.SP=suspProfile(Object.assign({},c,{mode:m}));
   if(!quiet)toast(modeName(m)+' mode');}
 function cycleMode(){const i=car.modes.indexOf(car.mode);setMode(car.modes[(i+1)%car.modes.length]);}
-
-/* Shift schedule. Light throttle shifts early; more pedal holds each gear longer. The floor is the
-   rpm the box won't let the engine fall under: low in Normal so it can cruise, 2,400+ in Sport,
-   3,000+ in Track. Coasting and braking drop gears as the revs reach that floor, so the sportier
-   modes downshift earlier. Pushing the pedal raises the floor, which is the kickdown: the box drops
-   as many gears as it takes to put the engine back where it makes power. */
-function schedUp(c,thr){const S=SCHED[car.mode]||SCHED.normal;return lerp(Math.min(S.minUp,c.redline-500),c.redline-150,Math.pow(clamp(thr,0,1),1.6));}
-function schedFloor(c,thr){const S=SCHED[car.mode]||SCHED.normal;const base=Math.max(1150,c.redline*S.floor);
-  return Math.max(base,lerp(base,schedUp(c,thr)*0.64,Math.pow(clamp(thr,0,1),1.5)));}
-function beginShift(to,rpm,dur){const c=car.spec;const up=to>car.gear;car.shiftFrom=rpm;car.shiftU=up?wotShift(c):null;
-  const drop=up?rpm*(1-c.gears[to]/c.gears[car.gear]):0;car.gear=to;car.shiftSeq=(car.shiftSeq||0)+1;car.shiftDir=up?1:-1;car.lastShift=car.t||0;
-  car.shiftT=car.shiftDur=dur!=null?dur:(up?shiftTime(c):Math.max(0.16,(car.shiftP?car.shiftP.dur:0.3)*0.7));
-  if(up){car.ups=(car.ups||0)+1;
-    // driveline slam after an upshift: none in Normal, a kick in Sport, more in Track (drag sim MODES.shock)
-    car.slamAmp=Math.min(1.4,car.MD.shock*1.4*clamp(drop/2400,0,1));car.slamT=car.slamAmp>0?0.19:0;}}
 /* ---- gear selector: A / X key go up, X / Z go down ---- */
 function gearUp(){const c=car.spec,n=c.gears.length,spd=car.u*MPH_PER_MS;
   if(car.state==='P'){car.state='D';car.gear=0;return toast('Drive');}
   if(car.state==='R'){if(spd<-3)return toast('Stop before leaving reverse');car.state='N';return toast('Neutral');}
   if(car.state==='N'){car.state='D';car.gear=autoPick();return toast('Drive');}
   if(car.state==='D'){car.state='M';car.manualT=0;}
-  if(car.gear>=n-1){if(car.state==='M'){car.state='D';toast('Drive · automatic');}return;}
-  beginShift(car.gear+1,car.rpm);car.manualT=0;}
-function gearDown(){const c=car.spec,spd=car.u*MPH_PER_MS;
+  const at=gearNext();
+  if(at>=n-1){if(car.state==='M'){car.state='D';toast('Drive · automatic');}return;}
+  beginShift(at+1);car.manualT=0;}
+function gearDown(){const c=car.spec,spd=car.u*MPH_PER_MS,at=gearNext();
   if(car.state==='P'){if(Math.abs(spd)>2)return;car.state='R';return toast('Reverse');}
   if(car.state==='R')return;
   if(car.state==='N'){if(spd>3)return toast('Slow down to select reverse');car.state='R';return toast('Reverse');}
-  if(car.gear===0){car.state='N';return toast('Neutral');}
-  const turb=Math.abs(car.omega)*60/(2*Math.PI)*c.gears[car.gear]*c.fd,next=turb*c.gears[car.gear-1]/c.gears[car.gear];
-  if(next>c.redline-200)return toast('Too fast for gear '+car.gear);
-  car.state='M';car.manualT=0;beginShift(car.gear-1,car.rpm);}
-function autoPick(){const c=car.spec,w=Math.abs(car.omega)*60/(2*Math.PI);let g=0;
-  for(let i=c.gears.length-1;i>=0;i--){const r=w*c.gears[i]*c.fd;if(r>=schedFloor(c,car.thr)){g=i;break;}}return g;}
+  if(at===0){car.state='N';shiftDrop();return toast('Neutral');}
+  if(Math.abs(car.omega)*30/Math.PI*c.gears[at-1]*c.fd>c.redline-200)return toast('Too fast for gear '+at);
+  car.state='M';car.manualT=0;beginShift(at-1);}
+function gearNext(){const X=car.sx;return X?(X.next!=null?X.next:X.to):car.gear;}   // the gear it's in, or on its way to (a second press of the paddle carries on from there)
+/* dropped into Drive on the move: the gear this mode would be cruising in at this speed */
+function autoPick(){const c=car.spec,n=c.gears.length;if(n<2||c.trans==='cvt'||c.trans==='ecvt')return 0;
+  const M=tcuMap(c),Z=STRAT[stratOf()],w=Math.abs(car.omega)*30/Math.PI*c.fd,need=Z.keep[0]+(1-Z.keep[0])*Math.pow(car.thr||0,Z.ask);
+  for(let g=n-1;g>0;g--){const R=w*c.gears[g];if(R>=M.lug&&tcuFr(M,R)>=need)return g;}return 0;}
 
 let DRAFT_P=null;   // the player's car, so traffic and the rival can draft it too
 /* how much of the car's drag the wake of the cars around it takes away (0..0.45) */
@@ -15840,6 +15994,7 @@ function playerPedals(h){
     // gas while reversing brakes the car; once it's (nearly) stopped it drops straight into Drive and pulls away
     if(kbF){if(speed<-0.6)wantBrk=1;else{car.state='D';car.gear=0;car.revT=0;wantBrk=0;wantThr=1;car.brk=0;}}else car.revT=0;
   }
+  if(kbF||kbB)car.thrKey=true;else if(padT>0||padB>0)car.thrKey=false;   // (the gearbox reads a key and a real pedal differently)
   // a keyboard key snaps; a trigger is already analog, so it only gets the throttle body's own lag
   const evIn=!!(IND[c0().ind]||{}).electric;   // an EV's motor controller answers the pedal almost at once: no throttle-body lag
   const tauUp=evIn?(PAD.on&&padT>0?0.02:0.035):(PAD.on&&padT>0?0.06:0.18);
@@ -15981,7 +16136,12 @@ function stepDynamics(h){
       car.cvtN+=q.d?-6000*h:Math.max(260,1500*Math.min(1,6/Math.max(6,Math.abs(car.u))))*h*(car.cvtN<rt*0.84?2:1);car.cvtN=Math.min(car.cvtN,top);}
     else{car.cvtS=null;car.cvtN+=clamp(rt-car.cvtN,-1800*h,2600*h);}
     car.cvtR=clamp(car.cvtN/wA,G1,G0);car.gear=0;}
-  const ov=car.state==='R'?car.revRatio*c.fd:cvt?car.cvtR*c.fd:c.gears[car.gear]*c.fd;
+  /* a gear change under way (car.sx, see shiftCmd): until the clutches have swapped the engine is still on the old gear, and
+     while they slip it is on neither */
+  let X=car.sx;if(X&&(!inGear||cvt||car.state==='R'||car.gear!==(X.ph?X.to:X.from))){shiftDrop();X=null;}
+  if(X)shiftClock(X,h);
+  const gE=X&&X.ph===1?X.from:car.gear,slip=!!X&&X.ph>1&&!X.lk;
+  const ov=car.state==='R'?car.revRatio*c.fd:cvt?car.cvtR*c.fd:c.gears[gE]*c.fd;
   const wheelRpm=Math.abs(car.omega)*60/(2*Math.PI);
   const turb=inGear?wheelRpm*ov:0;
   let rpm,mult=1;
@@ -16026,78 +16186,20 @@ function stepDynamics(h){
     // flywheel energy released while the clutch pulls the revs down after a launch (I·dω/dt at the crank, N·m)
     car.lcDump=0;if(car.lcGo!=null&&car.lcPrev!=null&&car.lcPrev>rpm)car.lcDump=c.ie*(window.LCI||1)*((car.lcPrev-rpm)*2*Math.PI/60)/h;
     car.lcPrev=car.lcGo!=null?rpm:null;
-    const n=c.gears.length,since=(car.t||0)-(car.lastShift||0);
-    /* Tip-in delay: when you push the pedal further, the box keeps the gear it's in for about a
-       second (you get the extra throttle in that gear straight away), then decides whether to kick
-       down. Lifting is acted on at once. */
-    const T=car.t||0;
-    if(car.thrRef==null)car.thrRef=car.thr;
-    if(car.tipUntil&&T>=car.tipUntil){car.thrRef=car.thr;car.tipUntil=0;}   // the second is up: decide on today's pedal
-    if(car.thr<car.thrRef)car.thrRef=car.thr;
-    else if(car.thr>car.thrRef+0.12&&!car.tipUntil)car.tipUntil=T+1.0;
-    if(car.state!=='D'||car.u<1.5){car.thrRef=car.thr;car.tipUntil=0;}       // pulling away from a stop isn't a tip-in
-    const tipHold=car.tipUntil>T;
-    /* Lift hold, sporty modes only: when you come off the pedal the box keeps the gear for about
-       three seconds (so the revs are still there for the next corner) instead of upshifting. */
-    const sporty=car.mode!=='normal';
-    car.thrPeak=Math.max(car.thr,(car.thrPeak||0)-h*0.15);
-    if(sporty&&car.state==='D'&&car.thr<car.thrPeak-0.2&&car.u>1.5){car.liftUntil=T+3.0;car.thrPeak=car.thr;}
-    if(!sporty||car.state!=='D')car.liftUntil=0;
-    const liftHold=car.liftUntil>T;
-    // engine-speed trend (for predicting where the revs will be when a shift completes) and the rpm the road speed
-    // alone would give in each gear: wheelspin flares the wheel rpm, and the box mustn't downshift on that
-    if(car.tPrev==null||car.tGear!==car.gear||!(car.tRate>-1e9)){car.tPrev=turb;car.tRate=0;car.tGear=car.gear;}car.tRate+=((turb-car.tPrev)/h-car.tRate)*Math.min(1,h/0.12);car.tPrev=turb;
-    const rRd=Math.abs(car.u)/car.r*30/Math.PI*c.fd,rG=g=>rRd*c.gears[g];
-    const spin=turb>rG(car.gear)*1.12+300;
-    if(car.kdTo!=null&&(car.state!=='D'||car.thr<0.7||car.shiftT>0))car.kdTo=null;
-    if(car.state==='D'&&car.shiftT<=0&&since>0.35&&!cvt){
-      const TC=TCU[car.mode]||TCU.normal,red=c.redline,g0=car.gear,grip=mu*Nd*1.05;
-      const up=schedUp(c,car.thr),floor=schedFloor(c,tipHold?car.thrRef:car.thr);
-      const rU=turb;                                 // engine speed through the driven wheels (a spinning tyre short-shifts, as in the drag game)
-      const nextUp=g0<n-1?rU*c.gears[g0+1]/c.gears[g0]:0;
-      const wot=car.thr>=0.85||(sporty&&car.thr>=0.7);
-      let goUp=false;
-      if(g0<n-1&&car.brk<0.3){
-        if(rU>red-150||turb>=red*0.995&&!spin)goUp=true;
-        else if(wot){
-          // full pedal: predict the rpm when this shift would complete, then compare acceleration in both gears
-          const lat=shiftTime(c)*0.5+0.05,rP=rU+(spin?0:Math.max(0,car.tRate)*lat);   // (a spinning tyre's flare is no guide to where the revs are going)
-          if(rP>=red*(1-TC.marg))goUp=true;
-          else if(since>=TC.gap&&rP>red*0.45){
-            const aS=tcAcc(c,g0,rP,grip),aN=Math.abs(tcAcc(c,g0+1,rP*c.gears[g0+1]/c.gears[g0],grip));
-            if(aS>0&&aN>=aS*TC.k)goUp=true;}}
-        // light/moderate pedal: the comfort schedule (early shifts, low revs), only into a gear that can still pull
-        else if(rU>up&&!liftHold&&nextUp>=floor*0.9&&turb>flare*0.95)goUp=true;}
-      if(goUp){car.kdTo=null;beginShift(g0+1,rpm);}
-      else if(g0>0){
-        let tgt=g0;
-        if(wot&&!spin&&since>=Math.max(1,2*TC.gap)){
-          // kickdown: the gear (as many steps as it takes) that gives the most acceleration without landing above
-          // the safe rpm; only worth a shift if it's clearly (12%) quicker than staying put
-          const aCur=Math.abs(tcAcc(c,g0,rU,grip));let aBest=aCur,best=g0;
-          for(let g=g0-1;g>=0;g--){const R=Math.max(rG(g),turb*c.gears[g]/c.gears[g0]);if(R>red*TC.down)break;
-            const aG=Math.abs(tcAcc(c,g,R,grip));if(aG>aBest*1.03){aBest=aG;best=g;}}
-          if(best<g0&&aBest>=aCur*1.12)tgt=best;}
-        else if(!wot||!spin&&since>1.5&&turb<Math.max(1100,car.idle*1.3)){
-          // coasting / part throttle (on a floored pedal only a real lug): drop as many gears as it takes to get back above the floor without over-revving
-          // (hysteresis: just after an upshift only a real lug pulls it back down)
-          const lim=since<TC.gap*2?floor*0.6:floor*0.8;
-          if(turb<lim&&!spin){let g=g0;
-            while(g>0){const r=Math.max(turb,rG(g0))*c.gears[g-1]/c.gears[g0];if(r>red*0.86)break;g--;if(r>=floor*0.8)break;}
-            if(g<g0&&wheelRpm*c.gears[g]*c.fd>car.idle*0.9)tgt=g;}}
-        if(tgt<g0){
-          if(wot&&tgt!==car.kdTo){car.kdTo=tgt;car.kdAt=T+((TC.kd[c.trans]!=null?TC.kd[c.trans]:TC.kd.auto));}   // the TCU's decision delay
-          if(!wot||T>=car.kdAt){beginShift(tgt,rpm,downDur(c,g0-tgt));car.kdTo=null;}}
-        else if(wot)car.kdTo=null;}
-    }
-    if(car.state==='M'&&car.shiftT<=0&&car.gear>0&&turb<1050&&since>0.35)beginShift(car.gear-1,rpm);   // even manual mode won't lug the engine
-    if((car.state==='D'||car.state==='M')&&car.gear>0&&car.u<0.8&&car.shiftT<=0&&turb<car.idle*1.05)car.gear=0;
+    if(slip){X.sync=Math.max(turb,Math.min(flare,X.we));rpm=car.flareRpm=X.we;mult=1;}   // between gears: the engine turns at its own speed, on its way to the new gear's
+    else if(!cvt){const wR=Math.abs(car.u)/car.r*30/Math.PI*ov,kT=mu*car.h/car.L;
+      // the most the driven tyres can push with, once the weight has moved back under full power
+      const gripT=drive==='rwd'?muR*(Nr-dN)/(1-kT)*1.03:drive==='fwd'?muF*(Nf+dN)/(1+kT)*1.03:mu*Nd*1.03;
+      tcuThink(h,c,turb,rpm,gripT,turb>wR*1.12+300);
+      if(car.gear>0&&!car.sx){
+        if(car.state==='M'&&turb<tcuMap(c).lug*0.85&&(car.t||0)-(car.lastShift||0)>0.6)shiftCmd(car.gear-1);   // even manual mode won't lug the engine
+        if(car.u<0.8&&turb<car.idle*1.05)car.gear=0;}}
     if(rpm>c.redline)rpm=c.redline;
     /* (drag strip game's launch physics) In first gear, pulling away, the engine is its own spinning mass: its speed
        moves with (engine torque - what the converter or clutch takes from it) / its inertia, so the revs carry over,
        flare with wheelspin and get dragged down when the clutch bites. Locked (converter coupled / clutch home) it
        simply turns with the wheels, as before. */
-    const cplCan=(car.state==='D'||car.state==='M')&&car.gear===0&&!cvt&&!(IND[c.ind]||{}).electric&&!c.bike&&engRun;
+    const cplCan=(car.state==='D'||car.state==='M')&&gE===0&&!(X&&X.ph>1)&&!cvt&&!(IND[c.ind]||{}).electric&&!c.bike&&engRun;
     if(!cplCan){car.cpl=null;}
     else{if(!car.cpl)car.cpl={weR:Math.max(car.idle,turb>car.idle*1.05?turb:rpm),lock:turb>car.idle*1.05,t:0,Te0:0,dumpK:1,plain:true};
       const K=car.cpl;
@@ -16135,17 +16237,20 @@ function stepDynamics(h){
   if(tcsS&&Teng>0)Teng*=1-tcsS.fast;                               // TCS spark retard / fuel cut
   const TeCpl=Teng;
   if(inGear&&car.lcDump>0)Teng+=car.lcDump/1.35582;   // the flywheel's energy at a launch goes through the clutch whatever the ignition does: traction control can't cut it
-  if(turb>c.redline*0.995)Teng=0;
+  if((slip?rpm:turb)>c.redline*0.995)Teng=0;
   if(c.vmax&&Teng>0){const mph=Math.abs(car.u)*2.237;Teng*=clamp((c.vmax+0.6-mph)/1.2,0,1);}   // electronic top-speed limiter                                // rev limiter (manual mode holds the gear on it)
   if(car.state==='R'&&turb>c.redline*0.55)Teng=Math.min(Teng,0);  // reverse is governed, like the real cars
   // idle creep through the converter, and engine braking off throttle
   if(inGear&&car.thr<0.02&&car.brk<0.05&&turb<car.idle&&!(car.cpl&&!car.cpl.lock))Teng+=c.tq*0.16*(1-turb/car.idle);
-  if(inGear&&car.thr<0.3&&turb>car.idle*1.1)Teng-=(1-car.thr/0.3)*c.tq*(0.05+0.09*rpm/c.redline);
-  let hold=1;
-  if(car.shiftT>0){car.shiftT-=h;const k=clamp(1-car.shiftT/Math.max(h,car.shiftDur),0,1);hold=car.shiftP?shiftTorque(car.shiftU||car.shiftP,k):1-car.MD.hold;
-    if(car.state==='D'&&car.thr<0.1)hold=Math.max(hold,0.8);}
-  else if(car.slamT>0){car.slamT-=h;const k=car.slamT/0.19;if(Teng>0)hold=1+car.slamAmp*k*k;}
-  let Tdrive=dirSign*Teng*1.35582*car.pf*mult*ov*c.eff*hold;   // N·m at the driven wheels
+  if(inGear&&car.thr<0.3&&(slip?rpm:turb)>car.idle*1.1)Teng-=(1-car.thr/0.3)*c.tq*(0.05+0.09*rpm/c.redline);
+  /* through a gear change the clutches decide what gets to the wheels: hold is their share of it (shiftFlow) */
+  let hold=1,Tsx=null;
+  if(X&&X.ph){const U=1.35582*car.pf,Te=Teng*U;
+    Tsx=shiftFlow(X,h,c,Te,engRun?torqueAt(cE,rpm)*U*limp:0,ov);
+    if(X.ph===1&&Math.abs(Te)>1)hold=Tsx/(Te*ov);
+    if(X.up&&X.ph>1&&Te>0)X.shv=Math.max(X.shv,(Math.min(Tsx*c.eff/car.r,mu*Nd)-Te*ov*c.eff/car.r)/(m*G));   // how much harder than the engine alone it pushed for a moment, g
+    if(slip)rpm=X.we;}
+  let Tdrive=dirSign*(Tsx!=null?Tsx*mult*c.eff:Teng*1.35582*car.pf*mult*ov*c.eff);   // N·m at the driven wheels
   const K=car.cpl;let cplSlip=false;
   if(K&&!K.lock&&inGear){cplSlip=true;
     const conv=c.trans==='auto',man=c.trans==='manual',Ieng=c.ie*(conv?1.3:man?1.5:1.3),red=c.redline,PI30=Math.PI/30;
@@ -16227,7 +16332,7 @@ function stepDynamics(h){
     Tdrive=dirSign*Tg*1.35582*ov*c.eff*hold;}
   car.cplSlip=cplSlip;
   const T0hy=Tdrive;if(HS)Tdrive=hybWheels(h,c,HS,Tdrive,pedal*(tcsS?1-tcsS.fast:1),rpm,dirSign,inGear,limp);
-  const TdrivePre=HX&&HX.at==='split'?Tdrive/Math.max(0.05,tcsS?(1-tcsS.fast)*(1-tcsS.thr):1):(HS?(Tdrive-T0hy)/Math.max(0.05,tcsS?(1-tcsS.fast)*(1-tcsS.thr):1):0)+(cplSlip?Tdrive/Math.max(0.05,(1-(tcsS?tcsS.fast:0))*(tcsS?1-tcsS.thr:1)):dirSign*Math.max(0,TengPre)*1.35582*car.pf*mult*ov*c.eff*hold);
+  const TdrivePre=HX&&HX.at==='split'?Tdrive/Math.max(0.05,tcsS?(1-tcsS.fast)*(1-tcsS.thr):1):(HS?(Tdrive-T0hy)/Math.max(0.05,tcsS?(1-tcsS.fast)*(1-tcsS.thr):1):0)+(cplSlip||Tsx!=null?Tdrive/Math.max(0.05,(1-(tcsS?tcsS.fast:0))*(tcsS?1-tcsS.thr:1)):dirSign*Math.max(0,TengPre)*1.35582*car.pf*mult*ov*c.eff);
 
   /* --- body-frame velocities at each axle --- */
   /* (drag strip game) torque steer: unequal half-shafts tug a front-driver's wheels under power, near the grip limit */
@@ -16240,7 +16345,7 @@ function stepDynamics(h){
   /* --- longitudinal: drag-sim slip-ratio model on the driven axle --- */
   const SP=0.14;
   const vDrive=drive==='fwd'?fwx:vrx;     // road speed along the driven wheels
-  const IW=5.0*(drive==='awd'?2:1),Irot=IW+(inGear?(HX&&HX.at==='split'||!engRun?0.15:1)*c.ie*ov*ov*(cplSlip?(c.trans==='auto'?0.25:0.12):turb<car.idle+(flareTop(c)-car.idle)*Math.pow(car.thr,0.7)?0.4:1):0);
+  const IW=5.0*(drive==='awd'?2:1),Irot=IW+(inGear?(HX&&HX.at==='split'||!engRun?0.15:1)*c.ie*ov*ov*(cplSlip?(c.trans==='auto'?0.25:0.12):slip&&!X.lk?0.1:turb<car.idle+(flareTop(c)-car.idle)*Math.pow(car.thr,0.7)?0.4:1):0);
   const denom=Math.max(Math.abs(vDrive),1.6);
   if(car.omegaT==null||car._omLast!==car.omega){car.omegaT=car.omega;car.phiWU=0;car.tsSlow=0;}   // set from outside (spawn, crash, teleport): tread and rim agree
   let sr=(car.omegaT*car.r-vDrive)/denom;sr=clamp(sr,-1.2,8);car.srT=sr*(dirSign||1);   // slip at the tread (see the axle windup below)
@@ -16303,7 +16408,7 @@ function stepDynamics(h){
   car.omegaF=(drive==='fwd'?vrx:fwx)/car.r;car._omLast=car.omega;
   {const sx=Math.max(0,((car.omegaT||car.omega)*car.r-vDrive)/denom*(dirSign||1)-SP*1.35)*denom;car.spinSpd=sx;car.spinKW=Math.abs(FxD)*sx/1000;}
   if(!evCar){const flatD=fl&&((frontDriven&&(fl[0]||fl[1]))||(rearDriven&&(fl[2]||fl[3])));
-    tcsUpdate({h,vND:drive==='awd'?null:(drive==='fwd'?vrx:fwx),rEff:car.r*(flatD?0.96:1),TdrivePre,muX,Nd,dir:dirSign||1,braking,shifting:car.shiftT>0||car.slamT>0});}
+    tcsUpdate({h,vND:drive==='awd'?null:(drive==='fwd'?vrx:fwx),rEff:car.r*(flatD?0.96:1),TdrivePre,muX,Nd,dir:dirSign||1,braking,shifting:!!(car.sx&&car.sx.ph)});}
 
   /* --- lateral: slip angles, saturating tyre curve, friction circle --- */
   const latCurve=(alpha,N,muL)=>-muL*N*Math.sin(1.35*Math.atan(13*alpha));
@@ -16341,7 +16446,7 @@ function stepDynamics(h){
       if(car.muLR==null){const hs=Math.sin((n.length*7.3+(c.hp||0)*0.11+(c.weight||0)*0.013)*127.1+311.7)*43758.5453;car.muLR=0.10*(2*(hs-Math.floor(hs))-1);}
       const Ft=Math.abs(FxD),Tds=Math.abs(Tin)/Math.max(1,c.fd),dNlr=(P.rollK||0)*(drive==='fwd'?0:1)*Tds/trk;
       MzD=(-(lsd*muX*dNlr*over)*trk/2-(drive==='fwd'?0.03*Ft*over*(1+lsd):0)+car.muLR*Ft*0.5*over*trk/2*(drive==='fwd'?-1:1))*(dirSign||1);}}
-  car.fxdPrev=Math.abs(FxD);
+  car.fxdPrev=Math.abs(FxD);car.fxd=FxD;
   const Mz=car.a*FbyF-car.b*FyR+MzD+pullL*0.012*Gm*Math.min(1,Math.abs(car.u)/8)*Math.sign(car.u);
   /* at (nearly) a standstill the brakes hold the car by static friction: up to the calipers' clamp on the undriven
      axle (and on the driven one when it isn't already overpowered), and no more than those tyres can grip. If the
@@ -16372,9 +16477,8 @@ function stepDynamics(h){
 
   /* --- outputs for HUD, audio, smoke --- */
   let disp=rpm;const hyOff=HS&&HX.at!=='split'&&HS.st<1;
-  if(car.shiftT>0&&car.shiftDur>0){const k=clamp(1-car.shiftT/car.shiftDur,0,1);disp=car.shiftFrom+(rpm-car.shiftFrom)*k;if(rpm>car.shiftFrom)disp+=(rpm-car.shiftFrom)*0.3*Math.sin(Math.PI*k);}
   if(HS&&HX.at==='split')disp=HS.rpmE;else if(hyOff)disp=HS.on?1100*HS.st:0;
-  car.rpm+=(disp-car.rpm)*Math.min(1,h/(hyOff?0.12:car.lcCut||(car.lcLim&&car.lcStage)?0.006:0.04));   // a limiter's bounce is too quick to smooth over
+  car.rpm+=(disp-car.rpm)*Math.min(1,h/(hyOff?0.12:car.sx&&car.sx.ph?0.018:car.lcCut||(car.lcLim&&car.lcStage)?0.006:0.04));   // a limiter's bounce is too quick to smooth over
   car.rpmEng=rpm;
   car.load=car.thr<0.03?0:clamp(0.25+0.75*(1-Math.pow(1-car.thr,1.7)),0,1);
   if(HS){if(HX.at==='split')car.load=HS.run&&inGear?clamp(0.2+0.8*HS.pe/Math.max(20,c.hp*0.7),0,1):HS.run?car.load:0;
@@ -16418,7 +16522,7 @@ function stepSusp(dt){
   if(a>0&&rearDriven)tgtR+=gEff*P.tireSquat*IN_TO_U;
   if(a>0&&frontDriven&&!rearDriven)tgtF+=gEff*P.tireSquat*0.5*IN_TO_U;
   const lim=P.tr*IN_TO_U;tgtF=clamp(tgtF,-lim,lim);tgtR=clamp(tgtR,-lim,lim);
-  if(car.ups&&car.ups!==s.ups){s.ups=car.ups;const kk=2.4*((car.shiftP&&car.shiftP.harsh)||0.1)*0.7;if(P.dragLift){s.pend=kk;s.pendT=0;}else{s.vr-=kk*wr*0.08*IN_TO_U*10;s.vf+=kk*wf*0.05*IN_TO_U*10;}}
+  if(car.ups&&car.ups!==s.ups){s.ups=car.ups;const kk=Math.min(1.6,5*(car.upsK||0));if(P.dragLift){s.pend=kk;s.pendT=0;}else{s.vr-=kk*wr*0.08*IN_TO_U*10;s.vf+=kk*wf*0.05*IN_TO_U*10;}}
   // roll: ~5 degrees per g on a muscle car, a little less on a sedan, at the axles' average ride frequency
   // about 3 degrees of roll per g for the muscle cars, a little less for the sedan, and well damped
   const rollPerG=P.cls==='muscle'?0.05:P.cls==='sedan'?0.046:0.04;
@@ -16589,7 +16693,7 @@ function spawnCar(key,color){
   car.x=MAP.spawn.x;car.z=MAP.spawn.z;car.psi=MAP.spawn.psi;
   skidPool.forEach(m=>m.visible=false);smkClear();
   car.lastWheel=[null,null,null,null];
-  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.cvtN=null;car.hy=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;car.smHeat=0;car.aero=null;car.abK=0;car.draft=0;car.draftT=null;car.kdTo=null;car.tPrev=null;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
+  car.health=100;car.disabled=false;car.burnt=false;car.flareRpm=null;car.lcStage=false;car.lcGo=null;car.tcs=null;car.tcCut=0;car.cvtR=null;car.cvtN=null;car.hy=null;car.flat=null;car.boost=0;car.boostPsi=0;car.smoke=0;car.smHeat=0;car.aero=null;car.abK=0;car.draft=0;car.draftT=null;car.thrKey=false;   // a fresh car: nothing carried over from the last one (flat tyres, boost, smoke)
   buildLightRig();
   syncCar(0);
 }
@@ -17156,7 +17260,7 @@ function trCreate(key,opt){
   a.alpha=opt.instant?1:0;
   TRAFFIC.cars.push(a);world.add(a.root);trSync(a,0,true);return a;}
 function trToPhys(a){a.sim='phys';a.u=Math.max(0,a.vk);a.v=0;a.yr=0;a.r=a.r||0.33;a.omega=a.u/a.r;a.omegaF=a.omega;a.steer=0;a.I=0;
-  a.state=a.u>0.5?'D':'D';a.thr=0.2;a.brk=0;const P=car;car=a;try{a.gear=autoPick();}finally{car=P;}
+  a.state='D';a.thr=0.2;a.brk=0;a.sx=null;a.at=null;a.cpl=null;a.flareRpm=null;a.shiftT=0;const P=car;car=a;try{a.gear=autoPick();}finally{car=P;}
   a.susp={f:0,r:0,vf:0,vr:0,roll:0,vroll:0};a.acc_=0;}
 function trToKin(a){a.sim='kin';a.vk=Math.max(0,a.u);a.v=0;a.yr=0;}
 function trRemove(a){a.alive=false;world.remove(a.root);a.mats.forEach(m=>m.dispose());
@@ -17675,7 +17779,7 @@ function trAudio(){
   for(let i=TR_V.length-1;i>=0;i--){const v=TR_V[i].v;if(v.wait){const pk=v.pack;if(pk&&(pk.ready||pk.dead)){try{v.stop();}catch(x){}TR_V.splice(i,1);}}}   // recording arrived: rebuilt next frame
   TR_V.forEach(e=>{const a=e.a,v=e.v,P=v.panner;
     if(v.is3d&&P){if(P.positionX){P.positionX.setTargetAtTime(a.x,t,0.03);P.positionY.setTargetAtTime(0.6,t,0.03);P.positionZ.setTargetAtTime(a.z,t,0.03);}else if(P.setPosition)P.setPosition(a.x,0.6,a.z);}
-    let sh=false;if((a.shiftSeq||0)!==e.seq){e.seq=a.shiftSeq;sh=true;if(a.shiftDir<0&&v.blip)v.blip();}
+    let sh=false;if((a.shiftSeq||0)!==e.seq){e.seq=a.shiftSeq;sh=a.shiftDir>0;}
     const rpm=a.sim==='phys'?a.rpm:Math.max(800,a.vk*95);
     try{v.update(rpm,a.sim==='phys'?a.load:(a.ad>0?0.5:0),a.boost||0,0,sh,Math.abs(a.u)*MPH_PER_MS);if(a.sim==='phys'&&a.hy)v.hybrid(rpm,hybSnd(a));}catch(x){}});
 }
@@ -20461,7 +20565,7 @@ function raceApply(o,S){const C=CARS.find(c=>c.key===S.key),m=(C&&C.modes&&C.mod
   o.tc=!!S.tc;o.launchMode=S.launch||'off';o.launchRpm=S.rpm||3000;o.lcStage=false;o.lcGo=null;o.lcHold=0;o.tcs=null;o.tcCut=0;}
 function raceRoll(){return !!(RACE.cfg&&RACE.cfg.start==='roll');}
 function raceGrid(o,lane){o.x=RACE_X+lane*LANE_OFF;o.z=RACE.line+(raceRoll()?raceRun():0)+(o.halfLen||2.3);o.psi=RACE_PSI;o.u=0;o.v=0;o.yr=0;o.omega=0;o.omegaF=0;o.steer=0;o.ax=0;o.ay=0;
-  o.state='D';o.gear=0;o.thr=0;o.brk=1;o.boost=0;o.flareRpm=null;o.cvtR=null;o.shiftT=0;o.slamT=0;o.lcStage=false;o.lcGo=null;o.rollM=false;o.rollI=0;o.rollB=0;o.rollShT=0;}
+  o.state='D';o.gear=0;o.thr=0;o.brk=1;o.boost=0;o.flareRpm=null;o.cvtR=null;o.sx=null;o.shP=null;o.shiftT=0;o.at=null;o.lcStage=false;o.lcGo=null;o.rollM=false;o.rollI=0;o.rollB=0;o.rollShT=0;}
 function raceProgress(o){return RACE.line-(o.z-(o.halfLen||2.3));}   // nose past the start line, metres
 function raceStart(){const C=RACE.cfg=JSON.parse(JSON.stringify(RS));RACE.line=C.start==='roll'?RACE_ROLL_LINE:RACE_LINE;
   if(!RACE.saved)RACE.saved={play:CFG.play,police:CFG.police};
@@ -21634,21 +21738,20 @@ function acouFrame(dt){const ctx=AC;if(!ctx||!ctx.master)return;acouInit(ctx);if
    - dct: an ignition cut of a few hundredths and a near-instant rev drop, with the "blat" in the exhaust.
    - amt (single clutch, e.g. Lamborghini ISR): a longer, harder cut and a sharper crack.
    - motorcycles with a quickshifter shift like a dct; without one, like a manual. */
-function expFall(p,k){return (Math.exp(-k*p)-Math.exp(-k))/(1-Math.exp(-k));}
 const SHIFT_SND={
-  manual:{fall:p=>expFall(p,3.2),cut:p=>p<0.04?p/0.04:p<0.78?1:Math.max(0,1-(p-0.78)/0.22),bov:1,blat:0},
+  manual:{cut:p=>p<0.04?p/0.04:p<0.78?1:Math.max(0,1-(p-0.78)/0.22),bov:1,blat:0},
   /* auto: a modern 6-10 speed at full throttle. A short torque phase (the oncoming clutch takes the load
      and the revs hold), then the inertia phase: the ECU pulls ignition timing, the note drops away and
      the revs fall quickly, then the torque is handed back and the engine swells into the next gear. */
-  auto:{trim:true,fall:p=>p<0.1?1-0.04*p/0.1:0.96*expFall((p-0.1)/0.9,2.6),cut:p=>p<0.1?0.6*p/0.1:p<0.72?0.6:Math.max(0,0.6*(1-(p-0.72)/0.28)),bov:0.5,blat:0},
-  dct:{fall:p=>expFall(p,6),cut:p=>p<0.03?p/0.03:p<0.3?1:Math.max(0,1-(p-0.3)/0.25),bov:0.8,blat:0.55},
-  amt:{fall:p=>expFall(p,5),cut:p=>p<0.6?1:Math.max(0,1-(p-0.6)/0.3),bov:0.8,blat:1},
-  ecvt:{fall:p=>1-p,cut:()=>0,bov:0,blat:0}};
+  auto:{trim:true,cut:p=>p<0.1?0.6*p/0.1:p<0.72?0.6:Math.max(0,0.6*(1-(p-0.72)/0.28)),bov:0.5,blat:0},
+  dct:{cut:p=>p<0.03?p/0.03:p<0.3?1:Math.max(0,1-(p-0.3)/0.25),bov:0.8,blat:0.55},
+  amt:{cut:p=>p<0.6?1:Math.max(0,1-(p-0.6)/0.3),bov:0.8,blat:1},
+  ecvt:{cut:()=>0,bov:0,blat:0}};
 function shiftSnd(car){if(car&&car.bike)return (car.qs?SHIFT_SND.dct:SHIFT_SND.manual);
   const P=SHIFT_SND[(car&&car.trans)||'auto']||SHIFT_SND.auto;
   // the sportier the drive mode, the harder an automatic cuts the torque and the firmer the shift sounds
   if(P===SHIFT_SND.auto){const k=({sport:1.12,track:1.25,drag:1.25,corsa:1.25})[car&&car.mode]||1;
-    if(k!==1)return {trim:true,fall:P.fall,cut:p=>Math.min(1,P.cut(p)*k),bov:P.bov,blat:0};}
+    if(k!==1)return {trim:true,cut:p=>Math.min(1,P.cut(p)*k),bov:P.bov,blat:0};}
   return P;}
 function hybSnd(a){const S=a.hy;return {kw:S.kw,kwMax:S.H.mKw,mRpm:S.mR,gRpm:S.gR,gKw:S.gkw,mph:Math.abs(a.u)*MPH_PER_MS,on:S.on||S.st>0,ready:!a.disabled&&a.state!=='P'};}
 function audioFrame(){
@@ -21664,19 +21767,17 @@ function audioFrame(){
   let shifting=false;
   if((car.shiftSeq||0)!==voice.seq&&car.hy&&!car.hy.run)voice.seq=car.shiftSeq;   // the gearbox changes with the engine off: nothing to hear
   if((car.shiftSeq||0)!==voice.seq){voice.seq=car.shiftSeq;shifting=true;
-    if(car.shiftDir<0)voice.blip();
-    else{const SP=shiftSnd(Object.assign({},car.spec,{mode:car.mode}));
-      if(car.MD.shock>0.5&&car.thr>0.6)voice.chirp(car.MD.shock);
+    if(car.shiftDir>0){const SP=shiftSnd(Object.assign({},car.spec,{mode:car.mode}));
       // the ignition-cut blat of a dual-clutch / single-clutch box (cars with their own burble recordings pop instead)
       if(SP.blat&&car.thr>0.5&&car.rpm>3000&&!BURB_CARS.has(car.key||''))voice.cutBlat(SP.blat*(0.6+0.4*Math.min(1,Math.abs(car.u)*MPH_PER_MS/70)),car.rpm);}}
-  // through an upshift: the revs fall the way this gearbox drops them (not a straight slide) and the power
-  // is cut for as long as it lasts, as in the drag strip game; how hard it cuts follows the pedal
-  let rpmA=car.rpm,cutA=shifting,loadA=car.load;
-  if(car.shiftT>0&&car.shiftDur>0&&car.shiftDir>0&&car.shiftFrom>0&&!(car.hy&&!car.hy.run)){
-    const SP=shiftSnd(Object.assign({},car.spec,{mode:car.mode})),p=clamp(1-car.shiftT/car.shiftDur,0,1);
-    const r0=car.shiftFrom,r1=Math.min(r0,car.rpmEng!=null?car.rpmEng:car.rpm);
-    if(r0>r1+50){const pk=clamp(car.thr*1.6,0,1);rpmA=r1+(r0-r1)*SP.fall(p);
-      const c=SP.cut(p)*pk;if(c>0.01)cutA=SP.trim?-c:c;if(pk>0.5)loadA=Math.max(loadA,0.95*pk);}}
+  // through an upshift the revs are the engine's own (the physics moves them); how far the spark or throttle is cut on the
+  // way, and for how long, depends on the kind of gearbox, and how hard it sounds on the pedal
+  let rpmA=car.rpm,cutA=shifting&&car.shiftDir>0,loadA=car.load;
+  if(car.shP!=null&&car.shiftDir>0&&!(car.hy&&!car.hy.run)){
+    const SP=shiftSnd({trans:car.spec.trans,mode:car.mode,bike:car.spec.bike,qs:car.spec.qs}),pk=clamp(car.thr*1.6,0,1),c=SP.cut(car.shP)*pk;
+    if(c>0.01)cutA=SP.trim?-c:c;if(pk>0.5)loadA=Math.max(loadA,0.95*pk);}
+  // a downshift off the gas: the throttle is blipped (by the gearbox computer, or the driver's heel) to bring the revs up
+  if(car.sx&&!car.sx.up&&car.sx.ph===2&&car.sx.blip>0.6&&car.thr<0.3)loadA=Math.max(loadA,0.7*car.sx.blip);
   // launch limiter: every spark cut drops the sound out at once and fires the unburnt charge in the exhaust
   /* launch limiter (drag strip game's rhythm): each cut is one "bum": the note drops out at once with the pop of the
      unburnt charge for the first ~30% of the bounce, then the engine is heard again (overrunning, pitch falling with
