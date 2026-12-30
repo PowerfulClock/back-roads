@@ -1088,11 +1088,13 @@ class GrainEngine{
     const sv=+shifting||0,c=sv<0?Math.min(1,-sv)*0.6:Math.max(0,Math.min(1,sv)),lc=this.lastCut||0;this.lastCut=c;
     const tc=sv>1.5?0.004:c>lc+0.02?0.012:(c<lc-0.02?0.05:0.03);
     const lv=(0.45+0.55*load)*(1-c)+0.5*c;
-    this.gg.gain.setTargetAtTime(lv*Math.cos(wi*Math.PI/2),t,tc);
+    // the grains are queued about a tenth of a second ahead, so the loudness has to wait for them or it moves before the pitch does
+    const tg=t+Math.max(0,Math.min(0.12,this.next-t-0.01));
+    this.gg.gain.setTargetAtTime(lv*Math.cos(wi*Math.PI/2),tg,tc);
     this.ig.gain.setTargetAtTime(lv*Math.sin(wi*Math.PI/2),t,tc);
     this.isrc.playbackRate.setTargetAtTime(Math.max(0.5,Math.min(3.2,this.rpm/this.idle.rpm)),t,0.02);
     // off throttle the exhaust note goes duller
-    this.lp.frequency.setTargetAtTime(2200+load*(1-0.8*c)*9800,t,tc);
+    this.lp.frequency.setTargetAtTime(2200+load*(1-0.8*c)*9800,tg,tc);
   }
   stop(){clearInterval(this.timer);const t=this.ctx.currentTime;this.out.gain.setTargetAtTime(0,t,0.1);
     setTimeout(()=>{try{this.isrc.stop();}catch(e){}},500);}
@@ -21875,20 +21877,29 @@ function acouFrame(dt){const ctx=AC;if(!ctx||!ctx.master)return;acouInit(ctx);if
    - dct: an ignition cut of a few hundredths and a near-instant rev drop, with the "blat" in the exhaust.
    - amt (single clutch, e.g. Lamborghini ISR): a longer, harder cut and a sharper crack.
    - motorcycles with a quickshifter shift like a dct; without one, like a manual. */
+function expFall(p,k){return (Math.exp(-k*p)-Math.exp(-k))/(1-Math.exp(-k));}
 const SHIFT_SND={
-  manual:{cut:p=>p<0.04?p/0.04:p<0.78?1:Math.max(0,1-(p-0.78)/0.22),bov:1,blat:0},
+  manual:{len:0.30,dip:0.10,fall:p=>expFall(p,3.2),cut:p=>p<0.04?p/0.04:p<0.74?1:Math.max(0,1-(p-0.74)/0.34),bov:1,blat:0},
   /* auto: a modern 6-10 speed at full throttle. A short torque phase (the oncoming clutch takes the load
      and the revs hold), then the inertia phase: the ECU pulls ignition timing, the note drops away and
      the revs fall quickly, then the torque is handed back and the engine swells into the next gear. */
-  auto:{trim:true,cut:p=>p<0.1?0.6*p/0.1:p<0.72?0.6:Math.max(0,0.6*(1-(p-0.72)/0.28)),bov:0.5,blat:0},
-  dct:{cut:p=>p<0.03?p/0.03:p<0.3?1:Math.max(0,1-(p-0.3)/0.25),bov:0.8,blat:0.55},
-  amt:{cut:p=>p<0.6?1:Math.max(0,1-(p-0.6)/0.3),bov:0.8,blat:1},
-  ecvt:{cut:()=>0,bov:0,blat:0}};
+  auto:{len:0.27,dip:0.08,trim:true,fall:p=>p<0.08?1-0.04*p/0.08:0.96*expFall((p-0.08)/0.92,2.8),cut:p=>p<0.1?0.6*p/0.1:p<0.66?0.6:Math.max(0,0.6*(1-(p-0.66)/0.44)),bov:0.5,blat:0},
+  dct:{len:0.18,dip:0.06,fall:p=>expFall(p,3.6),cut:p=>p<0.03?p/0.03:p<0.35?1:Math.max(0,1-(p-0.35)/0.5),bov:0.8,blat:0.55},
+  amt:{len:0.24,dip:0.08,fall:p=>expFall(p,3.6),cut:p=>p<0.6?1:Math.max(0,1-(p-0.6)/0.4),bov:0.8,blat:1},
+  ecvt:{len:0,dip:0,fall:p=>1-p,cut:()=>0,bov:0,blat:0}};
+/* What an upshift sounds like, age seconds after it began. dur is how long the gearbox really took: the quickest ones are
+   over in under a tenth of a second, but the ear still needs to hear the engine come down, so the note is given at least
+   len to do it in. The revs drop away fast and ease in, run a touch below the new gear's speed as the clutch loads the
+   engine, then swell back up onto it as the power returns. r0: revs it left; r1: revs the new gear wants right now.
+   Returns null once it's over. */
+function shiftHear(SP,age,dur,r0,r1){const L=Math.max(SP.len||0,dur*1.08);if(!(L>0)||age<0||age>=L*1.4||r0<r1+50)return null;
+  const p=age/L,b=Math.max(0,Math.min(1,(p-0.5)/0.9)),s=Math.sin(Math.PI*b);
+  return {rpm:r1+(r0-r1)*(SP.fall(Math.min(1,p))-SP.dip*s*s),cut:Math.max(0,SP.cut(p))};}
 function shiftSnd(car){if(car&&car.bike)return (car.qs?SHIFT_SND.dct:SHIFT_SND.manual);
   const P=SHIFT_SND[(car&&car.trans)||'auto']||SHIFT_SND.auto;
   // the sportier the drive mode, the harder an automatic cuts the torque and the firmer the shift sounds
   if(P===SHIFT_SND.auto){const k=({sport:1.12,track:1.25,drag:1.25,corsa:1.25})[car&&car.mode]||1;
-    if(k!==1)return {trim:true,cut:p=>Math.min(1,P.cut(p)*k),bov:P.bov,blat:0};}
+    if(k!==1)return {len:P.len*(k>1.2?0.85:0.92),dip:P.dip*1.25,trim:true,fall:P.fall,cut:p=>Math.min(1,P.cut(p)*k),bov:P.bov,blat:k>1.2?0.3:0.18};}
   return P;}
 function hybSnd(a){const S=a.hy;return {kw:S.kw,kwMax:S.H.mKw,mRpm:S.mR,gRpm:S.gR,gKw:S.gkw,mph:Math.abs(a.u)*MPH_PER_MS,on:S.on||S.st>0,ready:!a.disabled&&a.state!=='P'};}
 function audioFrame(){
@@ -21906,13 +21917,17 @@ function audioFrame(){
   if((car.shiftSeq||0)!==voice.seq){voice.seq=car.shiftSeq;shifting=true;
     if(car.shiftDir>0){const SP=shiftSnd(Object.assign({},car.spec,{mode:car.mode}));
       // the ignition-cut blat of a dual-clutch / single-clutch box (cars with their own burble recordings pop instead)
-      if(SP.blat&&car.thr>0.5&&car.rpm>3000&&!BURB_CARS.has(car.key||''))voice.cutBlat(SP.blat*(0.6+0.4*Math.min(1,Math.abs(car.u)*MPH_PER_MS/70)),car.rpm);}}
+      if(SP.blat&&!(SP.trim&&(car.spec.burble||0)>0)&&car.thr>0.5&&car.rpm>3000&&!BURB_CARS.has(car.key||''))voice.cutBlat(SP.blat*(0.6+0.4*Math.min(1,Math.abs(car.u)*MPH_PER_MS/70)),car.rpm);}}
   // through an upshift the revs are the engine's own (the physics moves them); how far the spark or throttle is cut on the
   // way, and for how long, depends on the kind of gearbox, and how hard it sounds on the pedal
   let rpmA=car.rpm,cutA=shifting&&car.shiftDir>0,loadA=car.load;
-  if(car.shP!=null&&car.shiftDir>0&&!(car.hy&&!car.hy.run)){
-    const SP=shiftSnd({trans:car.spec.trans,mode:car.mode,bike:car.spec.bike,qs:car.spec.qs}),pk=clamp(car.thr*1.6,0,1),c=SP.cut(car.shP)*pk;
-    if(c>0.01)cutA=SP.trim?-c:c;if(pk>0.5)loadA=Math.max(loadA,0.95*pk);}
+  {const X=car.sx&&car.sx.ph?car.sx:null,T=car.t||0;
+    if(shifting)voice.sh=car.shiftDir>0&&X?{t:T,dur:X.all,r0:Math.max(car.shiftFrom||0,car.rpm),k:car.spec.gears[X.to]/car.spec.gears[X.from],
+      SP:shiftSnd({trans:car.spec.trans,mode:car.mode,bike:car.spec.bike,qs:car.spec.qs})}:null;
+    const V=voice.sh;if(V){const r1_=X?(X.ph>1&&X.sync>0?X.sync:V.r0*V.k):(car.rpmEng||car.rpm),r1=V.r1=V.r1==null?r1_:V.r1+(r1_-V.r1)*(1-Math.exp(-Math.max(0,T-V.lt)/0.06));V.lt=T;
+      const H=car.hy&&!car.hy.run?null:shiftHear(V.SP,T-V.t,V.dur,V.r0,r1);
+      if(!H)voice.sh=null;
+      else{const pk=clamp(car.thr*1.6,0,1),c=H.cut*pk;rpmA=H.rpm;if(c>0.01)cutA=V.SP.trim?-c:c;else cutA=0;if(pk>0.5)loadA=Math.max(loadA,0.95*pk);}}}
   // a downshift off the gas: the throttle is blipped (by the gearbox computer, or the driver's heel) to bring the revs up
   if(car.sx&&!car.sx.up&&car.sx.ph===2&&car.sx.blip>0.6&&car.thr<0.3)loadA=Math.max(loadA,0.7*car.sx.blip);
   // launch limiter: every spark cut drops the sound out at once and fires the unburnt charge in the exhaust
