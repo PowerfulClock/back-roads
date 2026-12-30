@@ -15628,6 +15628,7 @@ function tcuNew(){return {act:0,ped:0,on:0,off:9,run:0,go:0,vR:0,vP:0,tP:0,tv:0,
 function tcuThink(h,c,turb,eng,grip,spin){
   const q=car.at||(car.at=tcuNew()),n=c.gears.length,T=car.t||0,g=car.gear,thr=car.thr,brk=car.brk,X=car.sx;
   if(n<2)return;
+  q.spT=spin?(q.spT||0)+h:0;
   const Z=STRAT[stratOf()],M=tcuMap(c),G=gearboxOf(c),red=M.red,I=c.gears;
   /* --- what the driver is up to --- */
   // how hard the car is being driven, over the last few seconds: the pedal, the corners, the brakes. This is how real ones
@@ -15667,7 +15668,10 @@ function tcuThink(h,c,turb,eng,grip,spin){
     // the revs keep climbing until the clutches let go, so judge the shift where it will really happen (a spinning tyre's
     // flare says little about where they're going)
     const rate=Math.max(0,spin?Math.min(q.rate,road*1.6+500):q.rate),R=Math.max(turb,car.cpl&&!car.cpl.lock?eng:0),Rp=R+rate*shiftLead(G);
-    if(Rp>=red*(1-Z.edge)||R>=red*0.988){to=g+1;why='revs';}                // running out of revs: always
+    // tyres spinning off the line: a taller gear now would only bog it when they hook up, so it sits on the limiter while
+    // traction control (or the driver) sorts it out. If they go on spinning, that's a burnout, and it shifts
+    const hook=spin&&q.spT<1.5&&g===0&&Math.abs(car.u)/car.r*30/Math.PI*I[1]*c.fd<red*0.30;
+    if(!hook&&(Rp>=red*(1-Z.edge)||R>=red*0.988)){to=g+1;why='revs';}                // running out of revs: always
     else if(brk<0.05&&lat<Z.hold&&!spin&&since>0.12){
       // would the next gear, at the rpm it lands on, pull at least as hard as staying here? Not while the tyres are the limit.
       // (judged with the boost up: a turbo still spooling is a reason to stay and let it, not to shift)
@@ -15710,7 +15714,7 @@ function tcuThink(h,c,turb,eng,grip,spin){
     if(up)q.pU=want;q.dn=0;q.why=why;shiftCmd(to);}}
 /* Part throttle: the tallest gear that gives what the pedal is asking for (or as near as any gear can), if it's clearly more
    than this one gives and the engine lands inside its safe range */
-function gearFor(c,M,Z,g,wr,asked,have,grip,lo){const top=M.red*Z.top,I=c.gears;let fb=0;lo=Math.max(0,lo);
+function gearFor(c,M,Z,g,wr,asked,have,grip,lo){const top=M.red*Z.top,I=c.gears;let fb=0;lo=Math.max(gearboxOf(c).type==='manual'&&!c.bike&&car.u>7?1:0,lo);
   if(tcuForce(c,M,g,wr*I[g],1)>=grip)return g;                              // the tyres are the limit already
   for(let t=g-1;t>=lo&&wr*I[t]<=top;t--)fb=Math.max(fb,tcuFr(M,wr*I[t]));
   const need=Math.min(asked,fb*0.97);if(need<have*Z.gain)return g;
@@ -15730,7 +15734,8 @@ function kickdown(c,M,G,Z,g,wr,grip){
       v+=(pull(gg,R)-load())*0.1;tt+=0.1;}
     return v-v0-(t!==g?Math.max(0,1-t1)*0.9:0);};
   const stay=play(g);let best=g,gain=stay;
-  for(let t=g-1;t>=0;t--){if(wr*I[t]>M.red*Z.top)break;const d=play(t);if(d>gain+Math.max(0.05,Math.abs(gain)*0.03)){gain=d;best=t;}}
+  const lo=G.type==='manual'&&!c.bike&&car.u>7?1:0;                         // nobody drops a manual into first on the move
+  for(let t=g-1;t>=lo;t--){if(wr*I[t]>M.red*Z.top)break;const d=play(t);if(d>gain+Math.max(0.05,Math.abs(gain)*0.03)){gain=d;best=t;}}
   return best<g&&gain>Math.max(stay*Z.gain,stay+0.25)?best:g;}
 
 /* Order a gear change. The old gear stays in until the hardware gets there, so car.gear only moves when the swap starts
@@ -15757,6 +15762,16 @@ function shiftClock(X,h){X.t+=h;
 function shiftEnd(){const X=car.sx,q=car.at,T=car.t||0;shiftDrop();if(!X)return;
   if(X.up){car.ups=(car.ups||0)+1;car.upsK=X.shv;}                         // the shove it gave (g): the body rocks on its springs by it (stepSusp)
   if(q){if(X.up)q.tU=T;else q.tD=T;}if(X.next!=null&&X.next!==car.gear)shiftCmd(X.next,0.6);}
+/* A three-, four- or five-speed automatic keeps driving through its torque converter above first: the engine turns a few
+   per cent faster than the gearbox, more when it is loaded at low revs, next to nothing at a cruise. (Six speeds and up
+   lock the converter as soon as second is in.) S carries the slip along from step to step; Te is the engine's torque, Kc the
+   converter's size (rpm it holds back per root lb-ft). Returns engine speed over gearbox speed. S.m is the push the wheels get
+   from it: the driveline figure already counts the converter's usual heat, so the power is passed on, up to what the
+   converter can multiply. */
+function cvSlips(c){return c.trans==='auto'&&c.gears.length<=5;}
+function cvSlip(S,turb,Te,Kc,stall,h){
+  const n=Math.max(500,turb*S.k),q=Math.max(0,Te)*Kc*Kc/(n*n),sr=q<1?0.7+0.3*Math.sqrt(1-q):Math.max(0.45,0.7/Math.sqrt(q));
+  S.k+=(1/sr-S.k)*Math.min(1,h/0.06);const z=1/S.k;S.m=Math.min(S.k,stall-(stall-1)*Math.min(1,z/0.85))*1.012;return S.k;}
 function shiftDrop(){car.sx=null;car.shiftT=0;car.shP=null;}
 /* The change itself, once it has started: works out what reaches the driven wheels (N·m, before driveline losses) and moves
    the engine's own speed. Te: engine torque at the crank now, Tm: the most it could make at these revs, both N·m.
@@ -16227,7 +16242,7 @@ function stepDynamics(h){
   const ov=car.state==='R'?car.revRatio*c.fd:cvt?car.cvtR*c.fd:c.gears[gE]*c.fd;
   const wheelRpm=Math.abs(car.omega)*60/(2*Math.PI);
   const turb=inGear?wheelRpm*ov:0;
-  let rpm,mult=1;
+  let rpm,mult=1,cvK=1;   // cvK: engine speed over gearbox speed through a slipping converter
   if(!car.lcStage){car.lcCut=0;if(car.lcLim)car.lcLim.cut=false;}
   if(!inGear){
     // Park / Neutral: the engine is free, it just revs against its own inertia and the limiter
@@ -16265,15 +16280,19 @@ function stepDynamics(h){
     if(turb<flare){const up=car.lcStage?(car.lcLim&&!car.lcLim.cut?15000:7000):2000,dn=car.lcGo!=null?(window.LCD||30000):(car.lcStage?3000:8000);car.flareRpm+=clamp(flare-car.flareRpm,-dn*h,up*h);   // the clutch biting at a launch drags the revs down much faster
       rpm=Math.max(turb,car.flareRpm,car.idle*0.9);const sr=turb/rpm;mult=1+(c.stall-1)*Math.pow(1-sr,1.6)*Math.min(1,car.thr*1.5);}
     else{rpm=turb;car.flareRpm=turb;}
+    // an older automatic is still slipping its converter in the higher gears
+    const cvG=car.gear>0&&cvSlips(c)&&!cvt&&engRun&&turb>1;
+    if(cvG){const S=car.cvS||(car.cvS={k:1.03,m:1}),sr=car.stallRpm;cvK=cvSlip(S,Math.max(turb,300),car.cvTe||0,sr/Math.sqrt(Math.max(30,gbTorque(c,sr)*car.pf)),c.stall,h);
+      if(!slip&&gE>0){rpm=Math.max(turb*cvK,car.idle*0.9);mult=S.m;car.flareRpm=rpm;}}
     car.freeRpm=rpm;
     // flywheel energy released while the clutch pulls the revs down after a launch (I·dω/dt at the crank, N·m)
     car.lcDump=0;if(car.lcGo!=null&&car.lcPrev!=null&&car.lcPrev>rpm)car.lcDump=c.ie*(window.LCI||1)*((car.lcPrev-rpm)*2*Math.PI/60)/h;
     car.lcPrev=car.lcGo!=null?rpm:null;
-    if(slip){X.sync=Math.max(turb,Math.min(flare,X.we));rpm=car.flareRpm=X.we;mult=1;}   // between gears: the engine turns at its own speed, on its way to the new gear's
+    if(slip){X.sync=Math.max(turb*cvK,Math.min(flare,X.we));rpm=car.flareRpm=X.we;mult=1;}   // between gears: the engine turns at its own speed, on its way to the new gear's
     else if(!cvt){const wR=Math.abs(car.u)/car.r*30/Math.PI*ov,kT=mu*car.h/car.L;
       // the most the driven tyres can push with, once the weight has moved back under full power
       const gripT=drive==='rwd'?muR*(Nr-dN)/(1-kT)*1.03:drive==='fwd'?muF*(Nf+dN)/(1+kT)*1.03:mu*Nd*1.03;
-      tcuThink(h,c,turb,rpm,gripT,turb>wR*1.12+300);
+      tcuThink(h,c,cvG&&!slip&&gE>0?Math.min(rpm,turb*1.04):turb,rpm,gripT,turb>wR*1.12+300);
       if(car.gear>0&&!car.sx){
         if(car.state==='M'&&turb<tcuMap(c).lug*0.85&&(car.t||0)-(car.lastShift||0)>0.6)shiftCmd(car.gear-1);   // even manual mode won't lug the engine
         if(car.u<0.8&&turb<car.idle*1.05)car.gear=0;}}
@@ -16320,7 +16339,8 @@ function stepDynamics(h){
   if(tcsS&&Teng>0)Teng*=1-tcsS.fast;                               // TCS spark retard / fuel cut
   const TeCpl=Teng;
   if(inGear&&car.lcDump>0)Teng+=car.lcDump/1.35582;   // the flywheel's energy at a launch goes through the clutch whatever the ignition does: traction control can't cut it
-  if((slip?rpm:turb)>c.redline*0.995)Teng=0;
+  if((slip||cvK>1?rpm:turb)>c.redline*0.995)Teng=0;
+  car.cvTe=Teng*car.pf;
   if(c.vmax&&Teng>0){const mph=Math.abs(car.u)*2.237;Teng*=clamp((c.vmax+0.6-mph)/1.2,0,1);}   // electronic top-speed limiter                                // rev limiter (manual mode holds the gear on it)
   if(car.state==='R'&&turb>c.redline*0.55)Teng=Math.min(Teng,0);  // reverse is governed, like the real cars
   // idle creep through the converter, and engine braking off throttle
