@@ -15678,6 +15678,9 @@ function tcuThink(h,c,turb,eng,grip,spin){
           const p=holdPedal(c,M,Rn,q.L);if(g&&f<ask(p)*lerp(0.78,0.94,p)*1.12)break;t++;}
         if(t>g){to=want<0.35?Math.min(t,g+G.skip):g+1;why='ease';}}}}
   /* --- down a gear? --- */
+  // flat out with the tyres alight it goes up through the gears as the wheels run away. If they then drag the revs down out of
+  // the power it kicks down like any other time, to the lowest gear with room left to rev
+  if(to===g&&g>0&&spin&&want>=0.88&&thr>0.88&&since>0.7&&tcuFr(M,turb)<0.55){let t=g-1;while(t>0&&wr*I[t-1]<M.up[t-1]*0.8)t--;if(wr*I[t]<M.up[t]*0.85){to=t;why='kick';}}
   if(to===g&&g>0&&!spin){
     const have=tcuFr(M,turb);
     // on the gas: only if this gear can't give what the pedal asks, for long enough to be sure it's meant. In the middle of a
