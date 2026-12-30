@@ -1459,7 +1459,7 @@ Object.assign(PRESETS,{
   layout:"mid",tire:"summer",weight:3680,dist:42,tireD:26.9,cda:7.6,wb:103.1,cg:18,launchRpm:6500}),
  aventadorSVJ:Object.assign({},P1,{modes:['normal','sport','corsa'],mode:'normal',name:"2019 Lamborghini Aventador SVJ",mfr:"Lamborghini",hp:759,hpRpm:8500,tq:531,tqRpm:6750,redline:8700,
   ind:"na",disp:6.5,engSound:"v12",gears:[3.41,2.61,1.88,1.43,1.10,0.87,0.71],fd:3.7,drive:"awd",trans:"amt",
-  layout:"mid",tire:"summer",weight:3980,dist:43,tireD:27.9,cda:8.0,wb:106.3,cg:18,shift:0.16,launchRpm:6500,gripAdj:1.05,awdLoss:0.03}),
+  layout:"mid",tire:"summer",weight:3980,dist:43,tireD:27.9,cda:8.0,wb:106.3,cg:18,shift:0.16,launchRpm:6500,gripAdj:0.93,awdLoss:0.03}),
  mclaren720s:Object.assign({},P1,{modes:['normal','sport','track'],mode:'normal',name:"2018 McLaren 720S",mfr:"McLaren",hp:710,hpRpm:7500,tq:568,tqRpm:5500,redline:8200,
   ind:"twin",disp:4.0,engSound:"v8f",gears:[3.53,2.24,1.68,1.32,1.09,0.92,0.79],fd:3.42,drive:"rwd",trans:"dct",
   layout:"mid",tire:"summer",weight:3350,dist:42,tireD:27.1,cda:7.3,wb:105.1,cg:17,launchRpm:4500,gripAdj:1.1}),
@@ -1834,21 +1834,21 @@ Object.assign(PRESETS,{
  veyron:Object.assign({},P1,{name:"2008 Bugatti Veyron 16.4",mfr:"Bugatti",hp:987,hpRpm:6000,tq:922,tqRpm:2200,redline:6500,vmax:253,
   ind:"quad",disp:8.0,engSound:"w16",gears:[2.73,1.85,1.36,1.07,0.86,0.71,0.58],fd:3.56,drive:"awd",trans:"dct",
   layout:"mid",tire:"summer",weight:4342,dist:45,tireD:27.6,cda:5.4,wb:106.7,cg:18.5,
-  launchRpm:3200,gripAdj:1.05,modes:['normal','sport','track'],mode:'normal'}),
+  launchRpm:3200,gripAdj:0.91,modes:['normal','sport','track'],mode:'normal'}),
  veyron_ss:Object.assign({},P1,{name:"2011 Bugatti Veyron Super Sport",mfr:"Bugatti",hp:1184,hpRpm:6400,tq:1106,tqRpm:3000,redline:6500,vmax:258,
   ind:"quad",disp:8.0,engSound:"w16",gears:[2.73,1.85,1.36,1.07,0.86,0.71,0.58],fd:3.4,drive:"awd",trans:"dct",
   layout:"mid",tire:"summer",weight:4232,dist:45,tireD:27.6,cda:4.85,wb:106.7,cg:18.5,
-  launchRpm:3400,gripAdj:1.05,modes:['normal','sport','track'],mode:'normal'}),
+  launchRpm:3400,gripAdj:0.98,modes:['normal','sport','track'],mode:'normal'}),
  chiron:Object.assign({},P1,{name:"2018 Bugatti Chiron",mfr:"Bugatti",hp:1479,hpRpm:6700,tq:1180,tqRpm:2000,redline:6900,vmax:261,
   ind:"quad",disp:8.0,engSound:"w16",gears:[2.73,1.85,1.36,1.07,0.86,0.71,0.58],fd:3.56,drive:"awd",trans:"dct",
   layout:"mid",tire:"summer",weight:4580,dist:44,tireD:28.3,cda:6.8,wb:106.7,cg:18.5,
-  launchRpm:3600,gripAdj:1.10,modes:['normal','sport','track'],mode:'normal'}),
+  launchRpm:3600,gripAdj:0.955,modes:['normal','sport','track'],mode:'normal'}),
  /* Chiron Super Sport: 1,600 PS (1,578 hp) at 7,050 rpm, longtail body (+250 mm) for 440 km/h, taller
     final drive. Car and Driver measured 0-100 mph 4.1 s, 1/4 mile 9.1 s @ 161 mph, 1/2 mile @ 197 mph. */
  chiron_ss:Object.assign({},P1,{name:"2022 Bugatti Chiron Super Sport",mfr:"Bugatti",hp:1578,hpRpm:7050,tq:1180,tqRpm:2250,redline:7100,vmax:273,
   ind:"quad",disp:8.0,engSound:"w16",gears:[2.73,1.85,1.36,1.07,0.86,0.71,0.58],fd:3.40,drive:"awd",trans:"dct",
   layout:"mid",tire:"summer",weight:4587,dist:44,tireD:28.3,cda:5.25,wb:106.7,cg:18.5,
-  launchRpm:3600,gripAdj:1.10,modes:['normal','sport','track'],mode:'normal'}),
+  launchRpm:3600,gripAdj:0.985,modes:['normal','sport','track'],mode:'normal'}),
  /* --- Koenigsegg --- */
  agera_rs:Object.assign({},P1,{name:"2017 Koenigsegg Agera RS",mfr:"Koenigsegg",hp:1160,hpRpm:7800,tq:944,tqRpm:4100,redline:8250,
   ind:"twin",disp:5.0,engSound:"v8f",gears:[3.36,2.14,1.56,1.21,0.97,0.79,0.65],fd:3.36,drive:"rwd",trans:"dct",
@@ -2548,10 +2548,10 @@ Object.assign(PRESETS,{
   layout:"mid",tire:"summer",weight:3760,dist:40,tireD:26.9,cda:7.8,wb:103.1,cg:18,launchRpm:5500,gripAdj:1.04}),
  huracanPerf:Object.assign({},P1,{modes:['normal','sport','corsa'],mode:'normal',name:"2020 Lamborghini Huracán Performante",mfr:"Lamborghini",hp:650,hpRpm:8000,tq:442,tqRpm:6500,redline:8500,
   ind:"na",disp:5.2,engSound:"v10",gears:[3.91,2.29,1.59,1.19,0.97,0.82,0.71],fd:3.7,drive:"awd",trans:"dct",
-  layout:"mid",tire:"track",weight:3580,dist:42,tireD:26.9,cda:7.7,wb:103.1,cg:17.5,launchRpm:6500,gripAdj:1.12}),
+  layout:"mid",tire:"track",weight:3580,dist:42,tireD:26.9,cda:7.7,wb:103.1,cg:17.5,launchRpm:6500,gripAdj:0.9}),
  huracanPerfSpy:Object.assign({},P1,{modes:['normal','sport','corsa'],mode:'normal',name:"2020 Lamborghini Huracán Performante Spyder",mfr:"Lamborghini",hp:650,hpRpm:8000,tq:442,tqRpm:6500,redline:8500,
   ind:"na",disp:5.2,engSound:"v10",gears:[3.91,2.29,1.59,1.19,0.97,0.82,0.71],fd:3.7,drive:"awd",trans:"dct",
-  layout:"mid",tire:"track",weight:3830,dist:42,tireD:26.9,cda:7.9,wb:103.1,cg:17.5,launchRpm:6500,gripAdj:1.12}),
+  layout:"mid",tire:"track",weight:3830,dist:42,tireD:26.9,cda:7.9,wb:103.1,cg:17.5,launchRpm:6500,gripAdj:0.9}),
  a7_30t:Object.assign({},P1,{burble:0.4,name:"2015 Audi A7 3.0 TFSI quattro",mfr:"Audi",hp:355,hpRpm:5500,tq:345,tqRpm:2900,redline:6800,
   ind:"centri",disp:3.0,engSound:"v6",gears:[4.714,3.143,2.106,1.667,1.285,1.0,0.839,0.667],fd:3.204,drive:"awd",trans:"auto",
   layout:"front",tire:"allseason",weight:4390,dist:55,tireD:27.0,cda:7.8,wb:114.7,cg:21,launchRpm:2500,modes:['normal','sport'],mode:'normal',rated:[333,325]}),
@@ -2582,15 +2582,15 @@ Object.assign(PRESETS,{
     power here is set to what the cars actually deliver, not the badge. */
  ms_plaid:Object.assign({},PEV,{name:"2022 Tesla Model S Plaid",mfr:"Tesla",hp:1020,tq:1050,
   tqRpm:5752,hpRpm:5752,redline:20500,fd:9.00,drive:"awd",layout:"mid",tire:"summer",
-  weight:4946,dist:49,tireD:27.6,cda:5.3,wb:116.5,cg:18.5,disp:0,gripAdj:1.20,launch:'lc'}),
+  weight:4946,dist:49,tireD:27.6,cda:5.3,wb:116.5,cg:18.5,disp:0,gripAdj:0.93,launch:'lc'}),
  mx_plaid:Object.assign({},PEV,{name:"2022 Tesla Model X Plaid",mfr:"Tesla",hp:1020,tq:1050,
   tqRpm:6152,hpRpm:6152,redline:20500,fd:9.00,drive:"awd",layout:"mid",tire:"summer",
-  weight:5570,dist:49,tireD:29.5,cda:7.8,wb:116.7,cg:23,disp:0,gripAdj:1.25,launch:'lc'}),
+  weight:5570,dist:49,tireD:29.5,cda:7.8,wb:116.7,cg:23,disp:0,gripAdj:0.95,launch:'lc'}),
  /* Lucid Air Dream Edition Performance: 1,111 hp, 1,025 lb-ft, two motors.
     DragTimes on street tyres: 0-60 2.88-2.93 s, quarter 10.04-10.21 s at ~143 mph. */
  lucidDreamP:Object.assign({},PEV,{name:"2022 Lucid Air Dream Edition P",mfr:"Lucid",hp:1111,tq:1025,
   tqRpm:5693,hpRpm:5693,redline:20000,fd:9.00,drive:"awd",layout:"mid",tire:"allseason",
-  weight:5416,dist:48,tireD:28.3,cda:6.6,wb:116.5,cg:19,disp:0,gripAdj:0.85,launch:'lc'}),
+  weight:5416,dist:48,tireD:28.3,cda:6.6,wb:116.5,cg:19,disp:0,gripAdj:0.81,launch:'lc'}),
  /* Mustang Dark Horse, 10R80 10-speed automatic (the manual is not modelled). */
  mustangDarkHorse:Object.assign({},P1,{name:"2024 Mustang Dark Horse",mfr:"Ford",body:'mustang',hp:500,hpRpm:7250,tq:418,tqRpm:4900,redline:7500,
   ind:"na",disp:5.0,engSound:"v8x",gears:[4.70,2.99,2.15,1.80,1.52,1.28,1.00,0.85,0.69,0.64],fd:3.73,drive:"rwd",trans:"auto",
@@ -2666,7 +2666,7 @@ Object.assign(PRESETS,{
   weight:5567,dist:50,tireD:29.7,cda:7.2,wb:118.1,cg:20.5,disp:0,gripAdj:1.25,launch:'lc'}),
  nio_ep9:Object.assign({},PEV,{name:"2017 NIO EP9",mfr:"NIO",hp:1341,tq:1092,
   tqRpm:6450,hpRpm:6450,redline:19000,fd:8.00,drive:"awd",layout:"mid",tire:"summer",vmax:195,
-  weight:3825,dist:47,tireD:28.0,cda:13.2,wb:115.8,cg:14.5,disp:0,gripAdj:0.85,launch:'lc'}),
+  weight:3825,dist:47,tireD:28.0,cda:13.2,wb:115.8,cg:14.5,disp:0,gripAdj:0.815,launch:'lc'}),
  su7:Object.assign({},PEV,{name:"2024 Xiaomi SU7",mfr:"Xiaomi",hp:295,tq:295,
   tqRpm:5252,hpRpm:5252,redline:21000,fd:13.1,drive:"rwd",layout:"mid",tire:"summer",vmax:130,
   weight:4365,dist:48,tireD:27.7,cda:5.1,wb:118.1,cg:20.0,disp:0,gripAdj:1.0}),
@@ -2678,16 +2678,16 @@ Object.assign(PRESETS,{
   weight:4861,dist:49,tireD:28.0,cda:5.2,wb:118.1,cg:20.0,disp:0,gripAdj:1.1,launch:'lc'}),
  battista:Object.assign({},PEV,{name:"2022 Pininfarina Battista",mfr:"Pininfarina",hp:1877,tq:1726,
   tqRpm:5711,hpRpm:5711,redline:20000,fd:7.40,drive:"awd",layout:"mid",tire:"summer",vmax:217,
-  weight:5071,dist:48,tireD:28.4,cda:7.4,wb:108.1,cg:16.5,disp:0,gripAdj:1.12,launch:'lc'}),
+  weight:5071,dist:48,tireD:28.4,cda:7.4,wb:108.1,cg:16.5,disp:0,gripAdj:1.035,launch:'lc'}),
  battista_rev:Object.assign({},PEV,{name:"2024 Pininfarina Battista Reversario",mfr:"Pininfarina",hp:1877,tq:1726,
   tqRpm:5711,hpRpm:5711,redline:20000,fd:7.40,drive:"awd",layout:"mid",tire:"summer",vmax:217,
-  weight:5071,dist:48,tireD:28.4,cda:8.0,wb:108.1,cg:16.5,disp:0,gripAdj:1.12,launch:'lc'}),
+  weight:5071,dist:48,tireD:28.4,cda:8.0,wb:108.1,cg:16.5,disp:0,gripAdj:1.035,launch:'lc'}),
  evija:Object.assign({},PEV,{name:"2024 Lotus Evija",mfr:"Lotus",hp:2011,tq:1257,
   tqRpm:8402,hpRpm:8402,redline:20000,fd:7.40,drive:"awd",layout:"mid",tire:"summer",vmax:217,
-  weight:4160,dist:48,tireD:28.4,cda:7.6,wb:103.1,cg:15.5,disp:0,gripAdj:1.1,launch:'lc'}),
+  weight:4160,dist:48,tireD:28.4,cda:7.6,wb:103.1,cg:15.5,disp:0,gripAdj:0.99,launch:'lc'}),
  lucidSapphire:Object.assign({},PEV,{name:"2025 Lucid Air Sapphire",mfr:"Lucid",hp:1234,tq:1430,
   tqRpm:5140,hpRpm:5140,redline:20000,fd:9.00,drive:"awd",layout:"mid",tire:"summer",vmax:205,
-  weight:5522,dist:48,tireD:28.3,cda:6.6,wb:116.5,cg:18.5,disp:0,gripAdj:1.1,launch:'lc'}),
+  weight:5522,dist:48,tireD:28.3,cda:6.6,wb:116.5,cg:18.5,disp:0,gripAdj:1,launch:'lc'}),
  /* --- 2023 Dodge Durango, GT and up (all 8-speed automatic) ---
     Durangos consistently run quicker than their ratings suggest (the Pentastar and
     392 Hemi both dyno strong), so their power is set slightly above the badge to
@@ -2739,7 +2739,7 @@ Object.assign(PRESETS,{
     740 -> 770 hp for the S); shifts use the ISR's quicker Corsa-mode timing. */
  aventador700:Object.assign({},P1,{modes:['normal','sport','corsa'],mode:'normal',name:"2012 Lamborghini Aventador LP 700-4",mfr:"Lamborghini",hp:691,hpRpm:8250,tq:509,tqRpm:5500,redline:8500,
   ind:"na",disp:6.5,engSound:"v12",gears:[3.41,2.61,1.88,1.43,1.10,0.87,0.71],fd:3.7,drive:"awd",trans:"amt",
-  layout:"mid",tire:"summer",weight:4060,dist:43,tireD:27.9,cda:7.0,wb:106.3,cg:18,shift:0.10,launchRpm:6000,gripAdj:1.0,awdLoss:0.03}),
+  layout:"mid",tire:"summer",weight:4060,dist:43,tireD:27.9,cda:7.0,wb:106.3,cg:18,shift:0.10,launchRpm:6000,gripAdj:0.91,awdLoss:0.03}),
  /* Lamborghini Revuelto (LB744, 2024-): 6.5 L L545 V12, 814 hp @ 9,250 / 535 lb-ft @ 6,750, 9,500 rpm,
     plus three motors (two on the front axle, one on the transverse 8-speed DCT); system 1,001 hp, 3.8 kWh pack.
     Real runs: DragTimes, stock car on street tyres, 9.44 s @ 146 mph; 0-60 ~2.2 s. Curb ~4,250 lb.
@@ -2749,16 +2749,16 @@ Object.assign(PRESETS,{
  revuelto27:Object.assign({},P1,{modes:['normal','sport','corsa'],mode:'normal',name:"2027 Lamborghini Revuelto",mfr:"Lamborghini",hp:814,hpRpm:9250,tq:535,tqRpm:6750,redline:9500,
   ind:"na",disp:6.5,engSound:"v12",hybHp:250,hybTq:516,sysHp:1001,sysTq:793,
   gears:[3.60,2.48,1.875,1.477,1.205,1.011,0.864,0.727],fd:4.4,drive:"awd",trans:"dct",
-  layout:"mid",tire:"summer",weight:4430,dist:44,tireD:29.15,cda:9.0,wb:109.4,cg:17.5,shift:0.04,launch:'lc',launchRpm:4500,gripAdj:1.4}),
+  layout:"mid",tire:"summer",weight:4430,dist:44,tireD:29.15,cda:9.0,wb:109.4,cg:17.5,shift:0.04,launch:'lc',launchRpm:4500,gripAdj:1.06}),
  revuelto27sv:Object.assign({},P1,{modes:['normal','sport','corsa'],mode:'normal',name:"2027 Lamborghini Revuelto SV",mfr:"Lamborghini",hp:814,hpRpm:9250,tq:535,tqRpm:6750,redline:9500,
   ind:"na",disp:6.5,engSound:"v12",hybHp:300,hybTq:516,sysHp:1050,sysTq:1051,
   gears:[3.60,2.48,1.875,1.477,1.205,1.011,0.864,0.727],fd:4.4,drive:"awd",trans:"dct",
-  layout:"mid",tire:"track",weight:4410,dist:44,tireD:29.15,cda:9.4,wb:109.4,cg:17.3,shift:0.04,launch:'lc',launchRpm:4500,gripAdj:1.2}),
+  layout:"mid",tire:"track",weight:4410,dist:44,tireD:29.15,cda:9.4,wb:109.4,cg:17.3,shift:0.04,launch:'lc',launchRpm:4500,gripAdj:0.935}),
  /* Aventador S: 740 hp, rear-wheel steering, same ISR gearbox. Lamborghini: 0-62 2.9 s;
     magazine runs ~2.7 s and ~10.5 s at ~136 mph. */
  aventadorS:Object.assign({},P1,{modes:['normal','sport','corsa'],mode:'normal',name:"2018 Lamborghini Aventador S",mfr:"Lamborghini",hp:730,hpRpm:8400,tq:509,tqRpm:5500,redline:8700,
   ind:"na",disp:6.5,engSound:"v12",gears:[3.41,2.61,1.88,1.43,1.10,0.87,0.71],fd:3.7,drive:"awd",trans:"amt",
-  layout:"mid",tire:"summer",weight:4080,dist:43,tireD:27.9,cda:7.1,wb:106.3,cg:18,shift:0.10,launchRpm:6300,gripAdj:1.0,awdLoss:0.03}),
+  layout:"mid",tire:"summer",weight:4080,dist:43,tireD:27.9,cda:7.1,wb:106.3,cg:18,shift:0.10,launchRpm:6300,gripAdj:0.9,awdLoss:0.03}),
 
  chall11sxt:Object.assign({},P1,{name:"2011 Dodge Challenger SXT",mfr:"Dodge",hp:305,hpRpm:6350,tq:268,tqRpm:4800,redline:6400,
   ind:"na",disp:3.6,engSound:"v6",body:"challenger",gears:[3.59,2.19,1.41,1.00,0.83],fd:2.65,drive:"rwd",trans:"auto",
@@ -15511,6 +15511,7 @@ function makeCar(key,color){
   const m=c.weight/LB_PER_KG,r=c.tireD*0.0254/2,L=c.wb*0.0254,ff=c.dist/100;
   Object.assign(car,{key,spec:c,color,m,r,L,ff,a:L*(1-ff),b:L*ff,h:c.cg*0.0254,Iz:m*L*(1-ff)*L*ff*1.12,
     mu:tireMu(c.tire,c.temp)*c.gripAdj*tyreGripFactor(c.tire,tyreBase(c.temp),c.temp),
+    latK:TYRE_LAT/Math.max(1,c.gripAdj||1),awdF:null,muLR:null,slA:0,escB:0,srT:0,
     rho:airDensity(c.temp),cda:c.cda*0.092903,pf:Math.sqrt(airDensity(c.temp)/1.225),
     idle:720,stallRpm:c.stallRpm||Math.max(1800,Math.min(2500,c.redline*0.45)),
     MD:MODES.normal,mode:'normal',lastShift:0,sx:null,shP:null,at:null,freeRpm:720,manualT:0,
@@ -15575,7 +15576,7 @@ function holdPedal(c,M,R,L){const T=mapAt(M,M.TQ,R),need=L*M.pk*5252/R,fr=c.tq*(
      top    highest revs (share of redline) a downshift may land on, on the gas; coast / brk: off the gas, on the brakes
      edge   how near redline it plans to let the revs run before an upshift
      ready  power kept on tap under braking, so the car comes out of the corner in the right gear
-     hold   cornering g past which it leaves the gear alone
+     hold   cornering g past which it leaves the gear alone (a floored pedal still gets its kickdown)
    Normal looks for the lowest revs that do the job. Sport keeps a third to a half of the engine in reserve. Track and the
    race modes keep the engine in its power band, hold gears through a lift and a corner, and go down through them on the brakes. */
 const STRAT={
@@ -15679,8 +15680,9 @@ function tcuThink(h,c,turb,eng,grip,spin){
   /* --- down a gear? --- */
   if(to===g&&g>0&&!spin){
     const have=tcuFr(M,turb);
-    // on the gas: only if this gear can't give what the pedal asks, for long enough to be sure it's meant
-    if(want>0.12&&(!car.thrKey||q.go&&thr>0.5)&&lat<Math.max(0.6,Z.hold)&&have<ask(want)*lerp(0.78,0.94,want)){q.dn+=h;
+    // on the gas: only if this gear can't give what the pedal asks, for long enough to be sure it's meant. In the middle of a
+    // corner it leaves the gear alone, unless the pedal is on the floor: then it drops down whatever the car is doing
+    if(want>0.12&&(!car.thrKey||q.go&&thr>0.5)&&(lat<Math.max(0.6,Z.hold)||want>=0.88)&&have<ask(want)*lerp(0.78,0.94,want)){q.dn+=h;
       if(q.dn>=(car.thrKey?0.03:Z.stab*(1+0.4*q.busy))&&(car.thrKey||q.tv<0.6||q.dn>0.5)&&(T-q.tU>1.2||want>q.pU+0.2&&T-q.tU>0.25)){
         to=want>=0.88?kickdown(c,M,G,Z,g,wr,grip):gearFor(c,M,Z,g,wr,ask(want),have,grip,q.go===1&&car.thrKey?g-2:0);
         if(to<g){why='kick';if(want<0.6){q.kn=T-q.kt<45*(1+q.kn)?Math.min(4,q.kn+1):0;q.kt=T;q.kp=want;q.kd=ask(want);}}else q.dn=-0.25;}}   // no better gear: look again in a quarter of a second
@@ -15848,7 +15850,11 @@ function aiPedals(h){
    Electric cars keep their motor controller and never get an engine torque cut.
 --------------------------------------------------------------------------- */
 const TCS_DEFAULT={mode:'auto',target:1.0,engage:1.3,disengage:0.6,maxCut:0.95,maxBrake:1600,filter:0.03,recovery:0.35,lowSpeed:3.0,surfaceAdapt:true,hz:100,noise:true};
-const TCS_MODES={full:{t:1.0,e:1.0,cut:1.0,b:1.0},sport:{t:1.7,e:1.15,cut:0.8,b:0.5},track:{t:2.0,e:1.2,cut:0.85,b:0.3}};
+// y: how far (rad) the back may slide before stability control steps in, and where it's doing all it can
+const TCS_MODES={full:{t:1.0,e:1.0,cut:1.0,b:1.0,y:[0.10,0.17]},sport:{t:1.7,e:1.15,cut:0.8,b:0.5,y:[0.14,0.27]},track:{t:2.0,e:1.2,cut:0.85,b:0.3,y:[0.20,0.40]}};
+/* a tyre can't spin and hold the car sideways, so as the back slides, traction control allows it less and less wheelspin: 1 = the
+   usual, down to about a third */
+function slipLeft(){const y=tcsModeOf(tcsCfg()).y;return 1-0.65*clamp(((car.slA||0)-y[0]*0.5)/(y[1]-y[0]*0.5),0,1);}
 function tcsCfg(){return TCS_DEFAULT;}   // fixed tuning; the driver only switches it on and off (T)
 function tcsModeOf(C){if(C.mode!=='auto')return TCS_MODES[C.mode]||TCS_MODES.full;const m=car.mode||'normal';return m==='sport'?TCS_MODES.sport:(m==='track'||m==='corsa'||m==='drag')?TCS_MODES.track:TCS_MODES.full;}
 function tcsState(){return car.tcs||(car.tcs={on:false,cut:0,cmd:0,thr:0,fast:0,brake:0,vEst:null,wF:null,acc:0,sus:0,heat:0,lam:0,tgt:0,n:0});}
@@ -15874,7 +15880,7 @@ function tcsUpdate(d){const S=tcsState(),C=tcsCfg(),h=d.h;
   if(d.braking){tcsReset(S);fade(h*8);car.tcCut=S.cmd;return;}      // the driver (and ABS) has the brakes: stand aside
   // --- slip in the driving direction; below lowSpeed it becomes slip *speed* over a fixed reference ---
   const dir=d.dir||1,vAbs=Math.abs(S.vEst),dv=(S.wF-S.vEst)*dir,lam=dv/Math.max(vAbs,C.lowSpeed);S.lam=lam;
-  const M=tcsModeOf(C),SPK=0.14;   // the tyre model's peak slip
+  const M=tcsModeOf(C),SPK=TYRE_SP,SL=slipLeft();
   /* (drag strip game) pulling away from a stop the engine computer runs its launch loop instead: it sees the slip ~40 ms
      late, lets the tyre run well past peak slip before it acts (a little spin is quicker than a bog), cuts in
      proportion to the flare plus an integral that builds while the spin lasts, never more than three quarters, and
@@ -15884,13 +15890,13 @@ function tcsUpdate(d){const S=tcsState(),C=tcsCfg(),h=d.h;
    if(S.lch&&(vAbs>40||car.thr<0.2||dir<0)){S.lch=false;S.cut=S.cmd;S.on=S.cmd>0.02;}
    if(S.lch){const MD=car.MD||{},fwdK=car.spec.drive==='fwd'?1:0,gov=car.lcGo!=null&&vAbs<13;
      const tcSl=MD.tcSlip||1.4,tol=gov?Math.max(1.4,1.05+0.30*(tcSl-1.4)/0.4)*(1+fwdK):tcSl*(1+0.8*fwdK),ramp=gov?0.11+0.10*fwdK:(MD.tcRamp||0.15)*(1+1.2*fwdK);
-     const se=SH[(S.srI-Math.round(0.04/h))&63],err=Math.min(4,(se-SPK*tol)/SPK);
+     const se=SH[(S.srI-Math.round(0.04/h))&63],err=Math.min(4,(se-SPK*tol*SL)/SPK);
      S.ecuI=err>0?Math.min(0.45,(S.ecuI||0)+err*h*0.06/ramp):Math.max(0,(S.ecuI||0)-h*8);
      const eCmd=Math.max(0.25,Math.min(1,1-0.07*Math.max(0,err)-S.ecuI));let ecu=1-S.cmd;
      ecu=eCmd<ecu?Math.max(eCmd,ecu-h*5):Math.min(eCmd,ecu+h*6);
      S.cmd=1-ecu;S.thr=S.cmd;S.fast=0;S.brake=0;S.on=false;S.cut=0;car.tcCut=S.cmd;return;}}
   const grip=clamp(d.muX/Math.max(0.3,car.mu||1),0.2,1);              // this surface's grip relative to dry asphalt
-  const tgt=SPK*C.target*M.t*(1-0.12*clamp((vAbs-20)/30,0,1));S.tgt=tgt;
+  const tgt=SPK*C.target*M.t*SL*(1-0.12*clamp((vAbs-20)/30,0,1));S.tgt=tgt;
   // low-grip surfaces: a tighter engage band (spin builds on far less torque) and a deeper first cut
   const engageAt=tgt*(1+(C.engage*M.e-1)*(C.surfaceAdapt?0.55+0.45*grip:1)),offAt=tgt*C.disengage;
   const maxCut=C.maxCut*M.cut;
@@ -15910,7 +15916,6 @@ function tcsUpdate(d){const S=tcsState(),C=tcsCfg(),h=d.h;
     else S.cut-=dt*(maxCut/Math.max(0.05,C.recovery))*clamp(-en,0.25,1);   // give the torque back on a ramp
     S.cut=clamp(S.cut,0,maxCut);cmd=clamp(S.cut+0.3*Math.max(0,en),0,maxCut);
     if(lam<offAt&&S.cut<0.02){S.on=false;}}
-  cmd=Math.max(cmd,clamp((car.escReq||0),0,1)*maxCut);               // stability control may ask for more
   // the cut can't come back faster than the recovery ramp (no torque surge when grip returns)
   if(cmd<S.cmd)cmd=Math.max(cmd,S.cmd-dt*maxCut/Math.max(0.05,C.recovery));S.cmd=cmd;
   // split: the throttle closes slowly, spark/fuel make up the rest at once; together they give (1-cmd)
@@ -15988,7 +15993,7 @@ function playerPedals(h){
     else if(bbM&&car.lcStage&&brkIn&&!thrIn&&Math.abs(speed)<0.8){wantBrk=PAD.on&&padB>0?padB:0.9;wantThr=PAD.on?padT:0;car.bbKb=car.thr;}   // feathering: foot off the gas a moment, still on the brake
     else{if(car.lcStage&&thrIn&&!brkIn){car.lcGo=car.t||0;car.lcSnap=true;}car.lcStage=false;car.lcHold=0;car.bbKb=null;
       if(!thrIn)car.lcGo=null;
-    if(kbB){if(speed>0.6)wantBrk=1;else{car.revT+=h;wantBrk=1;if(car.revT>(lcOn?0.5:0.18)&&speed<0.6){car.state='R';car.revT=0;}}}else car.revT=0;}
+    if(kbB){if(speed>0.6||Math.hypot(car.u,car.v)>1.5)wantBrk=1;else{car.revT+=h;wantBrk=1;if(car.revT>(lcOn?0.5:0.18)&&speed<0.6){car.state='R';car.revT=0;}}}else car.revT=0;}
   }else{ // reverse
     wantThr=Math.max(kbB?1:0,padT);wantBrk=padB;
     // gas while reversing brakes the car; once it's (nearly) stopped it drops straight into Drive and pulls away
@@ -16010,7 +16015,14 @@ function playerPedals(h){
   let want=(ctl.left?1:0)-(ctl.right?1:0),rate=want?2.4:3.6;
   if(!want&&PAD.on&&PAD.steer&&MODE==='drive'&&!document.hidden){const a=-PAD.steer;want=Math.sign(a)*Math.pow(Math.abs(a),1.35);rate=4.5;}
   if(!want&&TOUCH.on&&MODE==='drive'&&!document.hidden){const a=-TOUCH.steer;want=Math.sign(a)*Math.pow(Math.abs(a),1.25);rate=4.2;}
-  car.steer+=clamp(want*lock-car.steer,-rate*h,rate*h);
+  /* In a slide. The lock only shrinks with speed for turning in, where a key's worth would be far too much; opposite lock is
+     all there, and a driver catching a slide winds on as much as the car is sideways and a little more. And the front
+     wheels are on casters: let go, and they swing round by themselves to point the way the front of the car is really
+     travelling. They pull the same way as a driver putting on opposite lock, so that goes on faster too. */
+  let L1=lock,self=0;
+  if(v>1.5&&car.u>1){const back=Math.atan2(car.v-car.b*car.yr,car.u),front=Math.atan2(car.v+car.a*car.yr,car.u),k=clamp((Math.abs(back)-0.06)/0.08,0,1);   // which way each end is going; nothing changes until the back is really stepping out
+    self=Math.max(k,car.spec.drive==='fwd'?0:clamp((car.srT||0)/TYRE_SP-1.2,0,1))*front*0.9;if(want*back>0){L1=Math.max(lock,lerp(lock,Math.min(0.58,Math.abs(front)+0.16),k));rate+=2.4*k;}}
+  car.steer+=clamp(clamp(want*L1+(1-Math.min(1,Math.abs(want)))*self,-0.58,0.58)-car.steer,-rate*h,rate*h);
 }
 /* ---- hybrid control computer (one per car, in car.hy) ----
    Decides when the engine runs, shares the work between engine and motor, and keeps the battery's books. On battery the
@@ -16092,6 +16104,56 @@ function hybHud(){const S=car.hy,row=$('hybRow');if(row.hidden!==!S)row.hidden=!
   $('hyFill').style.transform='scaleX('+S.soc.toFixed(3)+')';row.dataset.s=st[0]==='R'||st[0]==='C'?'in':st==='ELECTRIC'?'ev':'';
   $('hyTxt').textContent=Math.round(S.soc*100)+'%';$('hySt').textContent=st+(Math.abs(S.kw)>0.8||Math.abs(kw)>0.8?' '+Math.round(Math.abs(st==='CHARGING'?kw:S.kw))+' kW':'');
   const b=$('btnHyb');if(b.textContent!==HYM[S.mode])b.textContent=HYM[S.mode];}
+/* ---- the tyre ----
+   Rubber only pushes back against the way it is sliding over the road. Drive, braking and cornering are all the same thing
+   seen from there: slip along the tyre (the wheel turning faster or slower than the road) and slip across it (the tyre
+   pointing one way and travelling another). Each is measured in peaks (1 = the slip that grips hardest that way), the two
+   are added as a vector, and the grip curve is read at the total; the force points back along that vector. With only one
+   kind of slip this is exactly the traction curve (peak at 14 % slip, 70 % left when it's spinning) or the cornering curve
+   (peak at 9 to 12 degrees). With both they share one lot of grip: a tyre on the edge of wheelspin still holds the car sideways
+   at a third of its stiffness, and one that is really spinning pushes almost straight along itself, so there's next to
+   nothing left to stop that end of the car going sideways. That is all a power slide, a donut or a handbrake turn is.
+   k: slip ratio. al: slip angle. t: sideways speed over forward speed. B: cornering stiffness. Returns the push along the tyre as a share of its
+   grip; the push across it is left in TYRE_Y (same sign as al: the force is the other way). */
+const TYRE_SP=0.14,TYRE_T0=Math.tan(Math.PI/2/1.35);let TYRE_Y=0;
+/* a tyre corners with a little less than it pulls away with, and with less for every pound the more it is loaded: 2 % less
+   grip for 10 % more weight. Braking stands the car on its front tyres and power on its back ones, so that's the end that
+   loses out: it is why a car runs wide on the brakes instead of swapping ends, and why the back goes first under power. */
+const TYRE_LAT=0.87,TYRE_LS=0.2;
+/* how sharply each end answers a slip angle. Every road car is built with the back stiffer than the front (wider rear tyres,
+   toe-in, a softer front end), so it runs a little wide instead of swapping ends: about a degree more at the front per g. */
+const TYRE_BF=11.5,TYRE_BR=15.5;
+function tyre(k,al,t,B){
+  const u=Math.abs(k)/TYRE_SP,a=Math.abs(al)*B/TYRE_T0,sx=k<0?-1:1;
+  if(a<1e-4){TYRE_Y=0;return sx*(u<=1?u:Math.max(0.70,1-0.30*(u-1)*TYRE_SP/0.90));}
+  let q,b=a;
+  if(u<1)q=Math.tan(Math.asin(u)/1.35)/TYRE_T0;                 // the same share of the peak, on the cornering curve's scale
+  else{q=u;b+=(Math.abs(t)/TYRE_SP-a)*Math.min(1,(u-1)/2);}     // spinning or locked: simply the direction the rubber slides
+  const r=Math.sqrt(q*q+b*b),cx=q/r,cy=b/r,gy=Math.sin(1.35*Math.atan(TYRE_T0*r));
+  const g=r<=1?gy:gy*cy*cy+Math.max(0.70,1-0.30*(r-1)*TYRE_SP/0.90)*cx*cx;
+  TYRE_Y=(al<0?-1:1)*g*cy;return sx*g*cx;}
+/* the other way round: something is asking the tyre for a push (a brake, or a coupling that slips) and the wheel finds the
+   slip that gives it. A tyre that is cornering as well has to slip further for the same push, which leaves it less to corner
+   with. w: the share of its grip asked for; if it hasn't got that much, ABS (or the coupling) holds it at its peak. */
+function tyreAt(w,al,t,B){
+  let k=w*TYRE_SP,f=0;const W=Math.abs(w);
+  for(let i=0;i<6;i++){f=tyre(k,al,t,B);const F=Math.abs(f);if(F>=W*0.985||Math.abs(k)>=TYRE_SP*0.999)break;
+    k=Math.sign(k)*Math.min(TYRE_SP,Math.abs(k)*Math.max(1.05,W/Math.max(F,1e-4)));}
+  return f;}
+/* All-wheel drive: the most of the drive the centre coupling will send forward, [pulling away straight, powering through a turn,
+   run by a computer].
+   Most fast ones are rear-drive cars with a clutch to the front axle (BMW xDrive, Nissan ATTESA, Porsche, Mercedes, Lamborghini,
+   Dodge, Infiniti, Genesis): it locks up for a launch and opens as the car turns, so the back does the pushing and the front is
+   free to steer. A geared centre diff (Audi quattro, Subaru, Urus) or Bugatti's keeps sending more forward. The hybrid
+   Corvettes only have an electric motor's worth at the front. The front-drive-based ones (Golf R, Focus RS, Volvo, Ford,
+   Acura, Mazda, Camry...) can never send more than about half to the back, so they pull themselves straight. Electric cars
+   run their motors evenly with traction control on and favour the back ones with it off, like a track mode. */
+function awdFront(c){const n=(c.name||'').toLowerCase();
+  if((IND[c.ind]||{}).electric)return [0.5,0.28,1];
+  if(/golf|focus|escape|volvo|murano|altima|camry|mazda|acura|sonata|fusion|taurus|lincoln/.test(n))return [0.62,0.55,0];
+  if(/audi|subaru|bugatti|urus/.test(n))return [0.5,0.26,0];
+  if(/corvette/.test(n))return [0.5,0.18,1];
+  return [0.5,0.22,1];}
 function stepDynamics(h){
   const c=car.spec;
   /* --- surface --- */
@@ -16099,7 +16161,10 @@ function stepDynamics(h){
   /* flat tyres (spike strips): a deflated tyre has far less grip and drags; car.flat=[fl,fr,rl,rr] */
   const fl=car.flat,nF=fl?(fl[0]?1:0)+(fl[1]?1:0):0,nR=fl?(fl[2]?1:0)+(fl[3]?1:0):0;
   const rr=crrAt(c.tire,Math.hypot(car.u,car.v))+(surf==='asphalt'?0:surf==='gravel'?0.017:0.047)+0.045*(nF+nR);   // tyre rolling resistance rises with speed; loose ground adds its own
-  const mu=car.mu*muS,muF=mu*(1-0.28*nF),muR=mu*(1-0.28*nR);
+  /* a car's own grip factor (gripAdj, matched to its drag strip times: a sticky launch, heat, all the weight on the driven
+     wheels) only counts going straight. Turning, every car is down to what its kind of tyre can do. */
+  const turn=clamp(Math.max(Math.abs(car.steer)/0.22,Math.abs(car.ay)/(0.7*G)),0,1),kTurn=1-(1-1/Math.max(1,c.gripAdj||1))*turn;   // how hard it's turning, 0 to 1
+  const mu=car.mu*muS*kTurn,muF=mu*(1-0.28*nF),muR=mu*(1-0.28*nR),latK=car.latK/kTurn;
 
   /* --- loads with longitudinal transfer --- */
   const m=car.m,Gm=m*G;
@@ -16115,6 +16180,7 @@ function stepDynamics(h){
   const Nf=Math.max(0.15*Gm,Gm*car.ff-dN+dLoad*abal),Nr=Math.max(0.15*Gm,Gm*(1-car.ff)+dN+dLoad*(1-abal));
   const drive=c.drive,frontDriven=drive!=='rwd',rearDriven=drive!=='fwd';
   const Nd=drive==='rwd'?Nr:drive==='fwd'?Nf:Nf+Nr;
+  const latF=latK*(1-TYRE_LS*clamp(Nf/(Gm*car.ff)-1,-0.8,1.2)),latR=latK*(1-TYRE_LS*clamp(Nr/(Gm*(1-car.ff))-1,-0.8,1.2));
 
   /* --- engine + torque converter + gearbox (drag-sim engine model) --- */
   const inGear=car.state==='D'||car.state==='M'||car.state==='R';
@@ -16343,24 +16409,33 @@ function stepDynamics(h){
   const fwx=vfx*cd+vfy*sd,fwy=-vfx*sd+vfy*cd;
 
   /* --- longitudinal: drag-sim slip-ratio model on the driven axle --- */
-  const SP=0.14;
+  const SP=TYRE_SP;
   const vDrive=drive==='fwd'?fwx:vrx;     // road speed along the driven wheels
+  // which way each axle's tyres are travelling, against the way they point
+  const aF=Math.atan2(fwy,Math.max(Math.abs(fwx),1.2)),aR=Math.atan2(vry,Math.max(Math.abs(vrx),1.2)),tF=fwy/Math.max(Math.abs(fwx),1.6),tR=vry/Math.max(Math.abs(vrx),1.6);
+  let FyF=null,FyR=null,FxF=0,FxR=0;      // the push from each axle, along and across its tyres
+  car.slA=rearDriven&&Math.abs(car.u)>3?Math.abs(aR):0;
   const IW=5.0*(drive==='awd'?2:1),Irot=IW+(inGear?(HX&&HX.at==='split'||!engRun?0.15:1)*c.ie*ov*ov*(cplSlip?(c.trans==='auto'?0.25:0.12):slip&&!X.lk?0.1:turb<car.idle+(flareTop(c)-car.idle)*Math.pow(car.thr,0.7)?0.4:1):0);
   const denom=Math.max(Math.abs(vDrive),1.6);
   if(car.omegaT==null||car._omLast!==car.omega){car.omegaT=car.omega;car.phiWU=0;car.tsSlow=0;}   // set from outside (spawn, crash, teleport): tread and rim agree
   let sr=(car.omegaT*car.r-vDrive)/denom;sr=clamp(sr,-1.2,8);car.srT=sr*(dirSign||1);   // slip at the tread (see the axle windup below)
-  const fShape=s=>{const x=Math.abs(s),g=x<=SP?x/SP:Math.max(0.70,1-0.30*(x-SP)/0.90);return s<0?-g:g;};
-  const muX=drive==='fwd'?muF:drive==='rwd'?muR:(muF+muR)/2;let FxD=muX*fShape(sr)*Nd;
+  const muX=drive==='fwd'?muF:drive==='rwd'?muR:(muF+muR)/2;let FxD=0;
   // traction control from the drag sim, mode Normal: tolerated slip, ramp, then servo the wheel back to peak
   let Tin=Tdrive;const evTC=(IND[c.ind]||{}).electric&&Tdrive!==0&&!window.NOEVTC;
   if(evTC){
     // electric: the motor controller trims torque every few milliseconds, faster than one physics step, so the tyres
     // sit just under peak slip and never visibly spin up (like the drag strip game). Modelled as a hard limit on the
-    // wheel speed after each step (a torque servo is too stiff to integrate here). It can't be switched off.
+    // wheel speed after each step (a torque servo is too stiff to integrate here). It can't be switched off going straight;
+    // with traction control off it lets them spin in a turn, so the car can be slid.
     }
-  // brakes: ABS-limited force on both axles (60/40 split); the handbrake locks the rears
+  // brakes: ABS-limited force on both axles; the handbrake locks the rears
   const brakeReq=car.brk*1.05*Gm;
-  let FbF=Math.min(brakeReq*0.62,muF*Nf*0.97),FbR=Math.min(brakeReq*0.38,muR*Nr*0.97);
+  /* ... and the brakes are shared out so the back tyres never work as hard as the front ones (they'd let go first and the
+     car would swap ends): the balance built into every car, and what EBD keeps to as the weight pitches forward. Turning,
+     the weight leaves the inside wheels, and ABS holds both rear brakes to what the lighter one can take; if the back starts
+     to run wide it lets them go, so those tyres can hold on sideways. */
+  const inR=Math.max(0.3,1-2*Math.abs(car.ay)/G*car.h/1.58)*(1-0.9*clamp((Math.abs(aR)-0.04)/0.10,0,1));
+  let FbF=Math.min(brakeReq*0.77,muF*Nf*0.97),FbR=Math.min(brakeReq*0.38,muR*Nr*0.97,0.8*inR*FbF/Math.max(1,muF*Nf)*muR*Nr);
   const braking=car.brk>0.02;
   /* brakes against the drivetrain (brake boosting, or just gas and brake together): the driven wheels' own calipers
      clamp the axle torque. Whatever they can't hold turns the driven tyres, which push the car against the other
@@ -16386,18 +16461,27 @@ function stepDynamics(h){
       const tz={drag:0.25,track:0,summer:0,allseason:-0.02,allweather:-0.02,touring:-0.02,winter:0.02}[c.tire]||0;
       return {k:HP[0],z:Math.max(0.03,HP[1]+tz),q:HP[2]*(c.tire==='drag'?0.6:1)};})());
     const It=IW*0.7,IrR=Math.max(0.3,Irot-It),cWU=2*AX.z*Math.sqrt(AX.k*It*IrR/(It+IrR)),r=car.r;
-    const fOf=q=>q<=0?Math.max(-1,q/SP):q<=SP?q/SP:Math.max(0.70,1-0.30*(q-SP)/0.90);
+    const gF=frontDriven?muF*Nf:0,gR=rearDriven?muR*Nr:0;let xF=0,xR=0,yF=0,yR=0;
+    let mF=1e9;if(drive==='awd'&&Tin*wDir>0){const AF=car.awdF||(car.awdF=awdFront(c));   // what the coupling can send to the front, at the tyres
+      // a computer-run clutch opens up while the nose is running wide, and locks when the tail is, so the front pulls the car
+      // straight again. In a sporty mode, or with traction control off, it favours the back and lets the tail go further first
+      const play=!car.tc||car.mode!=='normal',e=AF[2]?clamp((Math.abs(aR)-Math.abs(aF)-(play?0.05:0))/(play?0.22:0.10),-1,1):0,s=(play&&AF[2]?0.7:1)*(e<0?AF[1]*(1+0.6*e):lerp(AF[1],AF[0],e));
+      mF=Math.abs(Tin)/car.r*lerp(AF[0],s,evCar&&car.tc?0:turn);}
     const slope=muX*Nd*1.4/SP/denom*r*r,nS=clamp(Math.ceil(h*slope/It/0.6),6,48),hh=h/nS;
     let om=car.omega,omT=car.omegaT,phi=car.phiWU||0,tsS=car.tsSlow||0,Fsum=0,dNs=0;const prev=om;
     for(let k=0;k<nS;k++){
       const Ts=AX.k*phi+cWU*(om-omT),dN=Math.max(-Nd,0.5*AX.q*(Ts-tsS)/r);
-      const q=clamp((omT*r-vDrive)/denom,-1.2,8),Fk=clamp(muX*fOf(q),-muX,muX)*(Nd+dN);
+      const q=(omT*r-vDrive)/denom,nk=1+dN/Nd;let Fk=0;
+      if(gF){let f=tyre(q,aF,tF,TYRE_BF)*gF*nk;if(q*wDir>0&&Math.abs(f)>mF)f=tyreAt(wDir*Math.min(1,mF/(gF*nk)),aF,tF,TYRE_BF)*gF*nk;   // the coupling slips: the front wheels turn slower than the back
+        Fk+=f;xF+=f;yF+=TYRE_Y*gF*latF*nk;}
+      if(gR){const f=tyre(q,aR,tR,TYRE_BR)*gR*nk;Fk+=f;xR+=f;yR+=TYRE_Y*gR*latR*nk;}
       om+=(Tin-wDir*Tb*(Math.abs(om)>0.01?1:0)-Ts)/IrR*hh;omT+=(Ts-Fk*r)/It*hh;phi+=(om-omT)*hh;
       Fsum+=Fk;dNs+=dN;}
     tsS+=(AX.k*phi-tsS)*Math.min(1,h/0.03);
+    if(gF){FxF=xF/nS;FyF=-yF/nS;}if(gR){FxR=xR/nS;FyR=-yR/nS;}
     car.omega=om;car.omegaT=omT;car.phiWU=phi;car.tsSlow=tsS;FxD=Fsum/nS;car.hop=Nd>0?dNs/nS/Nd:0;
     if(Tb>0&&(car.omega*r-vDrive)*wDir<0&&(prev*r-vDrive)*wDir>=0){car.omega=car.omegaT=vDrive/r;car.phiWU*=0.5;}   // the TCS brake can slow a spinning wheel, never drag it below road speed
-    if(evTC){const lim=SP*1.0*denom/car.r,w0=vDrive/car.r,free=car.omegaT;car.omegaT=clamp(car.omegaT,w0-lim,w0+lim);car.omega=clamp(car.omega,w0-lim,w0+lim);
+    if(evTC){const lim=SP*(car.tc?slipLeft():1+5*turn)*denom/car.r,w0=vDrive/car.r,free=car.omegaT;car.omegaT=clamp(car.omegaT,w0-lim,w0+lim);car.omega=clamp(car.omega,w0-lim,w0+lim);
       car.tcCut=free!==car.omega?Math.min(1,car.tcCut+h/0.05):Math.max(0,car.tcCut-h/0.3);}
     // the converter can't drive the wheels backwards in Drive (or forwards in Reverse)
     if(dirSign>0&&car.omega<0&&vDrive>-0.2&&Tin>=0){car.omega=Math.max(car.omega,0);car.omegaT=Math.max(car.omegaT,0);}
@@ -16410,27 +16494,34 @@ function stepDynamics(h){
   if(!evCar){const flatD=fl&&((frontDriven&&(fl[0]||fl[1]))||(rearDriven&&(fl[2]||fl[3])));
     tcsUpdate({h,vND:drive==='awd'?null:(drive==='fwd'?vrx:fwx),rEff:car.r*(flatD?0.96:1),TdrivePre,muX,Nd,dir:dirSign||1,braking,shifting:!!(car.sx&&car.sx.ph)});}
 
-  /* --- lateral: slip angles, saturating tyre curve, friction circle --- */
-  const latCurve=(alpha,N,muL)=>-muL*N*Math.sin(1.35*Math.atan(13*alpha));
-  const aF=Math.atan2(fwy,Math.max(Math.abs(fwx),1.2)),aR=Math.atan2(vry,Math.max(Math.abs(vrx),1.2));
-  let FxF=0,FxR=0;
-  if(drive==='fwd')FxF=FxD;else if(drive==='rwd')FxR=FxD;else{FxF=FxD*0.4;FxR=FxD*0.6;}
-  // brake forces oppose each axle's rolling direction
+  /* --- brakes, the handbrake and the rolling axle, through the same tyre --- */
+  // each axle rolls or is braked against the way it's going
   const sgnF=Math.abs(fwx)>0.05?Math.sign(fwx):0,sgnR=Math.abs(vrx)>0.05?Math.sign(vrx):0;
-  if(braking&&Math.abs(car.u)>=0.3){FxF-=sgnF*(overB&&frontDriven?0:FbF);FxR-=sgnR*(overB&&rearDriven?0:FbR);}
   let rearLock=0;
-  if(car.hand){FxR=-sgnR*muR*Nr*0.8;rearLock=1;}
+  if(FyF==null){const w=braking&&Math.abs(car.u)>=0.3&&!(overB&&frontDriven)?-Math.min(1,FbF/Math.max(1,muF*Nf)):0;
+    FxF=sgnF*tyreAt(w,aF,tF,TYRE_BF)*muF*Nf;FyF=-TYRE_Y*latF*muF*Nf;}
+  if(car.hand){rearLock=1;FxR=sgnR*tyre(-Math.abs(vrx)/Math.max(Math.abs(vrx),1.6),aR,tR,TYRE_BR)*muR*Nr;FyR=-TYRE_Y*latR*muR*Nr;}   // locked solid: it only drags, whichever way the car is going
+  else if(FyR==null){const w=braking&&Math.abs(car.u)>=0.3&&!(overB&&rearDriven)?-Math.min(1,FbR/Math.max(1,muR*Nr)):0;
+    FxR=sgnR*tyreAt(w,aR,tR,TYRE_BR)*muR*Nr;FyR=-TYRE_Y*latR*muR*Nr;}
   // rolling resistance
   FxF-=sgnF*rr*Nf;FxR-=sgnR*rr*Nr;
-  let FyF=latCurve(aF,Nf,muF),FyR=latCurve(aR,Nr,muR*(rearLock?0.5:1));
-  // friction circle per axle: longitudinal use eats into cornering grip
-  const circle=(Fx,Fy,N,m)=>{const lim=m*N,t=Math.hypot(Fx,Fy);if(t>lim){const k=lim/t;return[Fx*k,Fy*k];}return[Fx,Fy];};
-  [FxF,FyF]=circle(FxF,FyF,Nf,muF);[FxR,FyR]=circle(FxR,FyR,Nr,muR);
+  /* stability control (part of traction control, T turns both off): when the back steps out, or the car turns faster than the
+     wheel is asking, it brakes the outside front wheel. That drags the nose back toward the way the car is going, and a braked
+     tyre has less left to turn it in with. How far it lets things go depends on the drive mode. */
+  let MzE=0,FxE=0;
+  {let need=0;const vb=Math.hypot(car.u,car.v),sY=car.yr<0?-1:1;
+    if(car.tc&&!car.hand&&car.u>5&&vb>5&&Math.abs(car.yr)>0.03){const y=tcsModeOf(tcsCfg()).y;
+      const cap=0.95*mu*latK*G/car.u,ask=clamp(car.u*Math.tan(car.steer)/(car.L+0.0016*car.u*car.u),-cap,cap);   // the yaw rate the wheel asks for, as far as the tyres can give it
+      const over=sY*(car.yr-ask),out=-sY*aR;                                                              // turning faster than that; the back running wide of the turn
+      need=Math.max(clamp((over-y[0]*1.2)/(y[1]*1.6),0,1),clamp((out-y[0])/(y[1]-y[0]),0,1));}
+    car.escB=(car.escB||0)+(need*sY-(car.escB||0))*Math.min(1,h/0.06);
+    if(Math.abs(car.escB)>0.02&&car.u>1){const No=0.6*muF*Nf,Fe=Math.abs(car.escB)*0.85*No;               // that tyre carries about 60 % of the front's load in a turn
+      FyF*=1-0.6*(1-Math.sqrt(1-(Fe/No)*(Fe/No)));MzE=-Math.sign(car.escB)*Fe*1.58/2;FxE=Fe;}}
   // front forces into the body frame
   const FbxF=FxF*cd-FyF*sd,FbyF=FxF*sd+FyF*cd;
   const sp2=car.u*car.u+car.v*car.v,spd=Math.sqrt(sp2);
   const drag=0.5*car.rho*sp2*(car.cda*(1+3*(sp2>4?car.v*car.v/sp2:0))*(car.drs?0.85:1)*(1-dr)+car.abK*AE.abCda);   // yaw raises the drag area; the wake lowers it
-  let Fx=FbxF+FxR-(spd>0.01?drag*car.u/spd:0);
+  let Fx=FbxF+FxR-FxE-(spd>0.01?drag*car.u/spd:0);
   let Fy=FbyF+FyR-(spd>0.01?drag*car.v/spd:0);
   // a flat on one side drags that side back: the car pulls toward it
   const pullL=fl?((fl[0]?1:0)+(fl[2]?1:0))-((fl[1]?1:0)+(fl[3]?1:0)):0;
@@ -16447,7 +16538,7 @@ function stepDynamics(h){
       const Ft=Math.abs(FxD),Tds=Math.abs(Tin)/Math.max(1,c.fd),dNlr=(P.rollK||0)*(drive==='fwd'?0:1)*Tds/trk;
       MzD=(-(lsd*muX*dNlr*over)*trk/2-(drive==='fwd'?0.03*Ft*over*(1+lsd):0)+car.muLR*Ft*0.5*over*trk/2*(drive==='fwd'?-1:1))*(dirSign||1);}}
   car.fxdPrev=Math.abs(FxD);car.fxd=FxD;
-  const Mz=car.a*FbyF-car.b*FyR+MzD+pullL*0.012*Gm*Math.min(1,Math.abs(car.u)/8)*Math.sign(car.u);
+  const Mz=car.a*FbyF-car.b*FyR+MzD+MzE+pullL*0.012*Gm*Math.min(1,Math.abs(car.u)/8)*Math.sign(car.u);
   /* at (nearly) a standstill the brakes hold the car by static friction: up to the calipers' clamp on the undriven
      axle (and on the driven one when it isn't already overpowered), and no more than those tyres can grip. If the
      driven tyres push harder than that, the car creeps forward against the brakes. */
@@ -16486,10 +16577,10 @@ function stepDynamics(h){
   car.slipR=sr;
   // sliding speed at each axle (what lays rubber and smoke)
   const longSlide=Math.max(0,Math.abs(sr)-SP*1.35)*denom;
-  const latF=Math.abs(fwy)>1.6&&Math.abs(aF)>0.16?Math.abs(fwy):0,latR=Math.abs(vry)>1.6&&Math.abs(aR)>0.16?Math.abs(vry):0;
+  const skF=Math.abs(fwy)>1.6&&Math.abs(aF)>0.16?Math.abs(fwy):0,skR=Math.abs(vry)>1.6&&Math.abs(aR)>0.16?Math.abs(vry):0;
   const lockR=rearLock&&Math.abs(vrx)>1?Math.abs(vrx):0;
-  car.slideF=(drive==='fwd'?longSlide:0)+latF;car.slideR=(drive!=='fwd'?longSlide:0)+latR+lockR;
-  car.fric=(Math.abs(FxD)*longSlide+Math.abs(FyF)*latF*0.6+Math.abs(FyR)*(latR+lockR)*0.6)/1000;
+  car.slideF=(drive==='fwd'?longSlide:0)+skF;car.slideR=(drive!=='fwd'?longSlide:0)+skR+lockR;
+  car.fric=(Math.abs(FxD)*longSlide+Math.abs(FyF)*skF*0.6+Math.abs(FyR)*(skR+lockR)*0.6)/1000;
 }
 
 /* --- suspension: the drag sim's ride-frequency / damping model, plus body roll --- */
@@ -17549,7 +17640,7 @@ function trThink(a,dt,ALL){
   else if(ad>-res-0.45){const cap=clamp(a.spec.hp*745.7*0.8/(a.m*Math.max(v,5)),1.4,5.5);
     a.I=clamp(a.I+(ad-a.ax)*0.06*dt,-0.25,0.35);const ped=clamp((ad+res)/cap+a.I,0,1);I.thr=1-Math.pow(1-ped,1/1.7);if(a.emerg&&ad>P.a*0.5&&(Math.abs(a.steer||0)<0.07||v>18))I.thr=1;I.brk=0;
     // stability control, as on a modern cruiser: back the throttle off when the car starts to slide, or is already at the grip limit sideways
-    const beta=Math.abs(Math.atan2(a.v||0,Math.max(2,v))),latG=Math.abs(v*(a.yr||0))/((a.mu||1)*G);
+    const beta=Math.abs(Math.atan2(a.v||0,Math.max(2,v))),latG=Math.abs(v*(a.yr||0))/((a.mu||1)*(a.latK||1)*G);
     if(v>8&&(beta>0.07||latG>0.8))I.thr*=clamp(1-Math.max((beta-0.07)*9,(latG-0.8)*3.5),0.3,1);}
   else{I.thr=0;I.brk=clamp((-ad-res*0.5)/10,0,1);a.I=Math.max(0,a.I-dt*0.3);
     // stability control under braking: ease the brakes as the car starts to rotate, so it stays pointed where it's going
@@ -18478,7 +18569,7 @@ function bsDrive(a,T,vt,dt){const P=a.bs,c=Math.cos(a.psi),s=Math.sin(a.psi),dx=
   const lat=a.v||0,beta=Math.abs(v)>2?Math.atan2(lat,Math.abs(v)):0,yr=a.yr||0,fast=v>9;
   if(Math.abs(beta)>0.07&&v>4&&fast){st=clamp(st*0.35+beta*1.0,-0.6,0.6);vt=Math.min(vt,v*0.9);}
   // stability control: the sideways skid bled off and the spin rate held to what the tyres can take
-  if(v>3&&fast){if(Math.abs(beta)>0.05)a.v=lat*Math.exp(-(Math.abs(beta)>0.15?6:3)*dt);const ymax=(a.mu||1)*9.81*1.15/Math.max(4,Math.abs(v));if(Math.abs(yr)>ymax)a.yr=Math.sign(yr)*(ymax+(Math.abs(yr)-ymax)*Math.exp(-8*dt));}
+  if(v>3&&fast){if(Math.abs(beta)>0.05)a.v=lat*Math.exp(-(Math.abs(beta)>0.15?6:3)*dt);const ymax=(a.mu||1)*(a.latK||1)*9.81*1.15/Math.max(4,Math.abs(v));if(Math.abs(yr)>ymax)a.yr=Math.sign(yr)*(ymax+(Math.abs(yr)-ymax)*Math.exp(-8*dt));}
   // the wheel turned at a human rate (quicker when slow), never yanked
   const sr=(v>15?0.9:v>7?1.5:2.4)*dt,cur=P.st==null?(a.in.steer||0):P.st;P.st=cur+clamp(clamp(st,-0.6,0.6)-cur,-sr,sr);a.in.steer=P.st;a.in.hand=0;
   const e=vt-v,turn=Math.abs(P.st);let th=0,bk=0;
@@ -18698,7 +18789,7 @@ function polDriveParams(u){const a=u.a,T=POL.pt,lim=trZoneMph(a.x,a.z),I=POL.inc
     if(u.box&&a.mode==='man'){const rem=Math.max(0,(u.manEnd||0)-a.s);v=clamp(Math.sqrt(2*3.2*Math.max(0,rem-1.5)),2.5,17);dm='box in';}
     if(u.block&&a.mode==='man'){const rem=Math.max(0,(u.manEnd||0)-a.s);v=clamp(Math.sqrt(2*5.5*Math.max(0,rem-1)),0,16);dm='block';}
     a.v0Set=v;a.followGap=u.box?2.5:L>=3?6:9;
-    const grip=clamp((a.mu||1)*G*(L>=4?0.76:L>=3?0.68:0.66),4.8,L>=4?8.4:7.4);a.ayOverride=dm==='search'?Math.min(grip,5):grip;
+    const grip=clamp((a.mu||1)*(a.latK||0.87)*G*(L>=4?0.84:L>=3?0.76:0.74),4.8,L>=4?8.4:7.4);a.ayOverride=dm==='search'?Math.min(grip,5):grip;
     a.brakePlan=dm==='search'?3.6:5;a.pers.a=dm==='search'?2.6:4.2;a.pers.b=4.5;if(u.box){a.pers.b=7;a.brakePlan=6.5;}}
   else if(u.st==='tail'){a.v0Set=Math.min((lim+12)/MS2MPH,Math.max(T.speed+2,6));a.followGap=45;a.emerg=false;dm='tail';a.pers.a=u.aNorm;a.pers.b=2.6;}
   else{a.emerg=false;a.pers.a=u.aNorm;a.pers.b=2.6;}
