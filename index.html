@@ -16312,6 +16312,8 @@ function stepDynamics(h){
            revs fall well under the launch rpm (wheelspin caught and the engine dragged down with the wheels) */
         else if(!conv&&c.trans!=='manual'&&Math.abs(car.u)<12&&car.thr>0.6&&K.lg!=null&&(car.t||0)-K.lg<4&&turb<(car.launchRpm||3000)*0.7){
           K.lock=false;K.weR=Math.max(900,turb);K.t=0.2;}
+        // just coupled, a converter is still a few per cent behind: that slip fades out while the revs carry on, instead of dropping in one step
+        else if(conv&&K.weR>turb){K.weR=Math.max(turb*(1+(K.weR/turb-1)*(1-h/0.35)),K.weR-6000*h);rpm=Math.min(K.weR,c.redline);}
         else K.weR=turb;}
       if(!K.lock){rpm=K.weR;mult=1;car.lcDump=0;car.lcPrev=null;flare=Math.max(flare,K.weR);}}
   }
